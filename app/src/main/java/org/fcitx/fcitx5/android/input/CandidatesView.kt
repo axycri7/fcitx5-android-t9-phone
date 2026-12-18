@@ -30,7 +30,6 @@ import org.fcitx.fcitx5.android.daemon.FcitxConnection
 import org.fcitx.fcitx5.android.daemon.launchOnReady
 import org.fcitx.fcitx5.android.data.prefs.AppPrefs
 import org.fcitx.fcitx5.android.data.theme.Theme
-import org.fcitx.fcitx5.android.input.bar.KawaiiBarComponent
 import org.fcitx.fcitx5.android.input.candidates.floating.FloatingCandidatesOrientation
 import org.fcitx.fcitx5.android.input.candidates.floating.PagedCandidatesUi
 import org.fcitx.fcitx5.android.input.candidates.floating.T9CandidateAnchorMode
@@ -95,6 +94,13 @@ class CandidatesView(
     private val fontSize by candidatesPrefs.fontSize
     private val t9HanziCharacterBudget by candidatesPrefs.t9HanziCharacterBudget
     private val t9AnchorMode by candidatesPrefs.t9AnchorMode
+    private val cardCornerRadius by candidatesPrefs.t9CardCornerRadius
+    private val windowRadius by candidatesPrefs.t9ItemCornerRadius
+    private val windowPadding by candidatesPrefs.t9CardHorizontalPadding
+    private val cardVerticalPadding by candidatesPrefs.t9CardVerticalPadding
+    private val rowVerticalGap by candidatesPrefs.t9RowVerticalGap
+    private val candidateItemSpacing by candidatesPrefs.t9CandidateItemSpacing
+    private val itemPaddingHorizontal by candidatesPrefs.t9ItemHorizontalPadding
     private var lastAppliedDockedFlush: Boolean? = null
     private var isPreferAboveInputPanel = false
     private var lastReportedDockedTopPx: Int? = null
@@ -103,12 +109,8 @@ class CandidatesView(
     // unsupported preference combinations that can clip focused labels or destabilize bubble width.
     private val orientation = FloatingCandidatesOrientation.Automatic
     private val windowMinWidth = 400
-    private val windowPadding = T9UiTokens.CARD_PADDING_HORIZONTAL_DP
-    private val windowRadius = T9UiTokens.CHIP_CORNER_RADIUS_DP.toInt()
     private val itemPaddingVertical = 0
-    private val itemPaddingHorizontal = T9UiTokens.ITEM_HORIZONTAL_PADDING_DP
     private val horizontalMargin = 8
-    private val candidateItemSpacing = T9UiTokens.CANDIDATE_ITEM_SPACING_DP
     private val t9TopBottomRowRatioPercent = 82
     private val showPaginationArrows = true
 
@@ -594,7 +596,7 @@ class CandidatesView(
     /** Font size for compact top rows so text fits even when the height ratio is small. */
     private val compactTopRowFontSizeSp: Float get() = fontSize * 6f / 11f
 
-    private val pinyinToHanziGapPx: Int get() = dp(T9_PINYIN_TO_HANZI_GAP_DP)
+    private val pinyinToHanziGapPx: Int get() = dp(rowVerticalGap)
 
     /** Vertical container for the unified T9 candidate card. */
     private val contentWrapper = LinearLayout(ctx).apply {
@@ -615,7 +617,7 @@ class CandidatesView(
 
     private val pinyinFocusedBackground = GradientDrawable().apply {
         shape = GradientDrawable.RECTANGLE
-        cornerRadius = T9UiTokens.dp(ctx, T9UiTokens.CHIP_CORNER_RADIUS_DP)
+        cornerRadius = dp(windowRadius).toFloat()
         setColor(T9UiTokens.focusedStripColor(theme))
     }
 
@@ -624,7 +626,7 @@ class CandidatesView(
             dp(windowPadding),
             0,
             dp(windowPadding),
-            dp(T9UiTokens.SECTION_VERTICAL_GAP_DP)
+            dp(rowVerticalGap)
         )
         visibility = View.GONE
     }
@@ -649,12 +651,13 @@ class CandidatesView(
     /** Unified T9 candidate card combining preedit, reading filter row, and candidates. */
     private val candidateCard = LinearLayout(ctx).apply {
         orientation = LinearLayout.VERTICAL
-        val verticalPad = dp(T9UiTokens.CARD_PADDING_VERTICAL_DP)
+        val verticalPad = dp(cardVerticalPadding)
         setPadding(0, verticalPad, 0, verticalPad)
         background = T9UiTokens.makeCardBackground(
             ctx,
             theme,
-            docked = t9AnchorMode == T9CandidateAnchorMode.BottomDocked
+            docked = t9AnchorMode == T9CandidateAnchorMode.BottomDocked,
+            cornerRadiusDp = cardCornerRadius.toFloat()
         )
         clipToOutline = true
         outlineProvider = ViewOutlineProvider.BACKGROUND
@@ -678,8 +681,12 @@ class CandidatesView(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
             )
-            candidateCard.minimumHeight = dp(KawaiiBarComponent.HEIGHT)
-            candidateCard.background = T9UiTokens.makeDockedBarBackground(ctx, theme)
+            candidateCard.minimumHeight = 0
+            candidateCard.background = T9UiTokens.makeDockedBarBackground(
+                ctx,
+                theme,
+                cornerRadiusDp = cardCornerRadius.toFloat()
+            )
             candidateCard.elevation = dp(2).toFloat()
         } else {
             val shadowOutset = candidateShadowOutsetPx
@@ -693,7 +700,12 @@ class CandidatesView(
                 gravity = Gravity.START or Gravity.TOP
             }
             candidateCard.minimumHeight = 0
-            candidateCard.background = T9UiTokens.makeCardBackground(ctx, theme, docked = false)
+            candidateCard.background = T9UiTokens.makeCardBackground(
+                ctx,
+                theme,
+                docked = false,
+                cornerRadiusDp = cardCornerRadius.toFloat()
+            )
             candidateCard.elevation = dp(7).toFloat()
         }
         candidateCard.invalidateOutline()
@@ -718,7 +730,7 @@ class CandidatesView(
         if (preeditDivider.visibility != visibility) {
             preeditDivider.visibility = visibility
         }
-        val bodyTopPadding = if (visibility == View.GONE) 0 else dp(T9UiTokens.SECTION_VERTICAL_GAP_DP)
+        val bodyTopPadding = if (visibility == View.GONE) 0 else dp(rowVerticalGap)
         if (candidateBodyWrapper.paddingTop != bodyTopPadding) {
             candidateBodyWrapper.setPadding(
                 candidateBodyWrapper.paddingLeft,
@@ -1520,7 +1532,6 @@ class CandidatesView(
     }
 
     companion object {
-        private const val T9_PINYIN_TO_HANZI_GAP_DP = T9UiTokens.PINYIN_TO_HANZI_GAP_DP
         private const val T9_PINYIN_ROW_MIN_VISIBLE_CHIPS = 4
         private const val T9_PINYIN_ROW_OVERFLOW_HINT_MIN_WIDTH_DP = 10
         private const val T9_PINYIN_ROW_FOLDED_EDGE_SAFETY_DP = 2

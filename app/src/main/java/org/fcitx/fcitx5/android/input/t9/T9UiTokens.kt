@@ -14,15 +14,15 @@ import org.fcitx.fcitx5.android.data.theme.Theme
  * Shared visual tokens for T9-native candidate cards and auxiliary overlays.
  */
 object T9UiTokens {
-    const val CARD_CORNER_RADIUS_DP = 10f
-    const val DOCKED_CARD_CORNER_RADIUS_DP = 12f
-    const val CHIP_CORNER_RADIUS_DP = 6f
-    const val CANDIDATE_ITEM_SPACING_DP = 6
-    const val ITEM_HORIZONTAL_PADDING_DP = 4
-    const val CARD_PADDING_HORIZONTAL_DP = 6
-    const val CARD_PADDING_VERTICAL_DP = 4
-    const val SECTION_VERTICAL_GAP_DP = 3
-    const val PINYIN_TO_HANZI_GAP_DP = 5
+    const val CARD_CORNER_RADIUS_DP = 4f
+    const val DOCKED_CARD_CORNER_RADIUS_DP = 4f
+    const val CHIP_CORNER_RADIUS_DP = 3f
+    const val CANDIDATE_ITEM_SPACING_DP = 2
+    const val ITEM_HORIZONTAL_PADDING_DP = 2
+    const val CARD_PADDING_HORIZONTAL_DP = 3
+    const val CARD_PADDING_VERTICAL_DP = 2
+    const val SECTION_VERTICAL_GAP_DP = 2
+    const val PINYIN_TO_HANZI_GAP_DP = 2
 
     fun dp(context: Context, value: Int): Int =
         (value * context.resources.displayMetrics.density).toInt()
@@ -59,22 +59,21 @@ object T9UiTokens {
     fun makeCardBackground(
         context: Context,
         theme: Theme,
-        docked: Boolean
+        docked: Boolean,
+        cornerRadiusDp: Float = if (docked) DOCKED_CARD_CORNER_RADIUS_DP else CARD_CORNER_RADIUS_DP
     ): GradientDrawable = GradientDrawable().apply {
         shape = GradientDrawable.RECTANGLE
-        cornerRadius = dp(
-            context,
-            if (docked) DOCKED_CARD_CORNER_RADIUS_DP else CARD_CORNER_RADIUS_DP
-        )
+        cornerRadius = dp(context, cornerRadiusDp)
         setColor(theme.keyboardColor)
         setStroke(dp(context, 1).coerceAtLeast(1), borderColor(theme))
     }
 
     fun makeDockedBarBackground(
         context: Context,
-        theme: Theme
+        theme: Theme,
+        cornerRadiusDp: Float = DOCKED_CARD_CORNER_RADIUS_DP
     ): GradientDrawable {
-        val topRadius = dp(context, DOCKED_CARD_CORNER_RADIUS_DP)
+        val topRadius = dp(context, cornerRadiusDp)
         return GradientDrawable().apply {
             shape = GradientDrawable.RECTANGLE
             cornerRadii = floatArrayOf(

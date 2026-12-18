@@ -429,6 +429,13 @@
     <string name="candidates_t9_anchor_mode">Candidate bar position</string>
     <string name="candidates_t9_anchor_bottom_docked">Dock above bottom bar</string>
     <string name="candidates_t9_anchor_follow_cursor">Follow cursor</string>
+    <string name="candidates_t9_card_corner_radius">Candidate card corner radius</string>
+    <string name="candidates_t9_item_corner_radius">Candidate highlight corner radius</string>
+    <string name="candidates_t9_card_horizontal_padding">Candidate card horizontal padding</string>
+    <string name="candidates_t9_card_vertical_padding">Candidate card vertical padding</string>
+    <string name="candidates_t9_row_vertical_gap">Candidate row spacing</string>
+    <string name="candidates_t9_candidate_item_spacing">Candidate item spacing</string>
+    <string name="candidates_t9_item_horizontal_padding">Candidate item horizontal padding</string>
     <string name="restart_fcitx_instance">Restart fcitx instance</string>
     <string name="restart_fcitx_instance_confirm">Fcitx instance will be destroyed and reinitialized. Proceed?</string>
     <string name="ignore_system_window_insets">Ignore system WindowInsets</string>

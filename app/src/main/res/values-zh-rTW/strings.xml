@@ -423,6 +423,13 @@
     <string name="candidates_t9_anchor_mode">候選欄位置</string>
     <string name="candidates_t9_anchor_bottom_docked">貼底固定（底部欄上方）</string>
     <string name="candidates_t9_anchor_follow_cursor">跟隨游標</string>
+    <string name="candidates_t9_card_corner_radius">候選框圓角</string>
+    <string name="candidates_t9_item_corner_radius">候選項圓角</string>
+    <string name="candidates_t9_card_horizontal_padding">候選框左右留空</string>
+    <string name="candidates_t9_card_vertical_padding">候選框上下留空</string>
+    <string name="candidates_t9_row_vertical_gap">候選框行間距</string>
+    <string name="candidates_t9_candidate_item_spacing">候選詞間距</string>
+    <string name="candidates_t9_item_horizontal_padding">候選詞內邊距</string>
     <string name="restart_fcitx_instance">重新啟動 Fcitx 實例</string>
     <string name="restart_fcitx_instance_confirm">Fcitx 實例將被銷燬並重新初始化。繼續嗎？</string>
     <string name="ignore_system_window_insets">忽略系統窗口邊襯區 (WindowInsets)</string>

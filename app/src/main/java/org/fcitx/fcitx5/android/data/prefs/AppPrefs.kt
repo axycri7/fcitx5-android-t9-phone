@@ -16,6 +16,7 @@ import org.fcitx.fcitx5.android.data.InputFeedbacks.InputFeedbackMode
 import org.fcitx.fcitx5.android.input.InputUiFont
 import org.fcitx.fcitx5.android.input.bar.ToolbarButtonOrder
 import org.fcitx.fcitx5.android.input.candidates.floating.T9CandidateAnchorMode
+import org.fcitx.fcitx5.android.input.t9.T9UiTokens
 import org.fcitx.fcitx5.android.input.handwriting.HandwritingBrushStyle
 import org.fcitx.fcitx5.android.input.picker.PickerWindow
 import org.fcitx.fcitx5.android.input.popup.EmojiModifier
@@ -251,6 +252,69 @@ class AppPrefs(private val sharedPreferences: SharedPreferences) {
             R.string.candidates_t9_anchor_mode,
             "candidates_t9_anchor_mode",
             T9CandidateAnchorMode.BottomDocked
+        )
+
+        val t9CardCornerRadius = int(
+            R.string.candidates_t9_card_corner_radius,
+            "candidates_t9_card_corner_radius",
+            T9UiTokens.DOCKED_CARD_CORNER_RADIUS_DP.toInt(),
+            0,
+            20,
+            "dp"
+        )
+
+        val t9ItemCornerRadius = int(
+            R.string.candidates_t9_item_corner_radius,
+            "candidates_t9_item_corner_radius",
+            T9UiTokens.CHIP_CORNER_RADIUS_DP.toInt(),
+            0,
+            16,
+            "dp"
+        )
+
+        val t9CardHorizontalPadding = int(
+            R.string.candidates_t9_card_horizontal_padding,
+            "candidates_t9_card_horizontal_padding",
+            T9UiTokens.CARD_PADDING_HORIZONTAL_DP,
+            0,
+            16,
+            "dp"
+        )
+
+        val t9CardVerticalPadding = int(
+            R.string.candidates_t9_card_vertical_padding,
+            "candidates_t9_card_vertical_padding",
+            T9UiTokens.CARD_PADDING_VERTICAL_DP,
+            0,
+            16,
+            "dp"
+        )
+
+        val t9RowVerticalGap = int(
+            R.string.candidates_t9_row_vertical_gap,
+            "candidates_t9_row_vertical_gap",
+            T9UiTokens.PINYIN_TO_HANZI_GAP_DP,
+            0,
+            12,
+            "dp"
+        )
+
+        val t9CandidateItemSpacing = int(
+            R.string.candidates_t9_candidate_item_spacing,
+            "candidates_t9_candidate_item_spacing",
+            T9UiTokens.CANDIDATE_ITEM_SPACING_DP,
+            0,
+            16,
+            "dp"
+        )
+
+        val t9ItemHorizontalPadding = int(
+            R.string.candidates_t9_item_horizontal_padding,
+            "candidates_t9_item_horizontal_padding",
+            T9UiTokens.ITEM_HORIZONTAL_PADDING_DP,
+            0,
+            12,
+            "dp"
         )
     }
 
