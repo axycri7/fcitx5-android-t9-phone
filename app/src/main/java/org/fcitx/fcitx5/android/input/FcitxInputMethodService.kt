@@ -1967,9 +1967,15 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
         run {
             inputView?.keyboardView?.getLocationInWindow(inputViewLocation)
             candidatesView?.updateInputPanelTop(inputViewLocation[1])
+            val dockedCandidateTop = candidatesView?.dockedVisibleTopPx()
+            val effectiveTop = if (dockedCandidateTop != null) {
+                minOf(inputViewLocation[1], dockedCandidateTop)
+            } else {
+                inputViewLocation[1]
+            }
             outInsets.apply {
-                contentTopInsets = inputViewLocation[1]
-                visibleTopInsets = inputViewLocation[1]
+                contentTopInsets = effectiveTop
+                visibleTopInsets = effectiveTop
                 touchableInsets = Insets.TOUCHABLE_INSETS_VISIBLE
             }
         }
@@ -2029,6 +2035,7 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
             },
             onModeLabelChanged = {
                 onT9ModeChanged?.invoke(getCurrentT9ModeLabel())
+                updateT9StatusBarIcon()
                 if (currentT9Mode == T9InputMode.CHINESE) {
                     reconcileChineseT9EngineReadiness()
                 } else {
@@ -2578,6 +2585,7 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
             }
             val label = getString(next.compactLabelRes)
             onT9ModeChanged?.invoke(label)
+            updateT9StatusBarIcon()
             if (activationPresentation ==
                 ChineseT9SchemeCycleSession.ActivationPresentation.SHOW_CONFIRMATION &&
                 rimeSchemaSelectionSession.desiredTarget != next
@@ -2890,6 +2898,19 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
 
     fun switchToNextT9Mode() {
         t9ModeCoordinator.switchToNextMode()
+    }
+
+    private fun updateT9StatusBarIcon() {
+        if (inputDeviceMgr.isPassthroughInput || !inputDeviceMgr.isInInputMode) {
+            hideStatusIcon()
+            return
+        }
+        val iconRes = org.fcitx.fcitx5.android.input.t9.T9StatusIconMapper.iconRes(
+            mode = currentT9Mode,
+            chineseScheme = activeChineseT9Scheme,
+            modeLabel = getCurrentT9ModeLabel()
+        )
+        showStatusIcon(iconRes)
     }
 
     private fun commitLiteralT9Star(chineseState: ChineseT9CompositionLifecycle.InputState) {
@@ -3686,6 +3707,7 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
         )
         val isNullType = attribute.isTypeNull()
         fcitxInputFocusRequested = !isNullType && !inputDeviceMgr.isPassthroughInput
+        updateT9StatusBarIcon()
         // wait until InputContext created/activated
         postFcitxJob {
             if (restarting) {
@@ -3731,6 +3753,7 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
                 candidatesView?.updateCursorAnchor(contentSize)
             }
         }
+        updateT9StatusBarIcon()
     }
 
     override fun onUpdateSelection(
@@ -4067,6 +4090,7 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
         candidatesView?.clearTransientState()
         inputView?.clearTransientState()
         clearPasswordInputPreview()
+        hideStatusIcon()
         postFcitxJob {
             focusOutIn()
         }
@@ -4087,6 +4111,7 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
         candidatesView?.clearTransientState()
         inputView?.clearTransientState()
         clearPasswordInputPreview()
+        hideStatusIcon()
         postFcitxJob {
             focus(false)
         }

@@ -70,6 +70,24 @@ object T9UiTokens {
         setStroke(dp(context, 1).coerceAtLeast(1), borderColor(theme))
     }
 
+    fun makeDockedBarBackground(
+        context: Context,
+        theme: Theme
+    ): GradientDrawable {
+        val topRadius = dp(context, DOCKED_CARD_CORNER_RADIUS_DP)
+        return GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            cornerRadii = floatArrayOf(
+                topRadius, topRadius,
+                topRadius, topRadius,
+                0f, 0f,
+                0f, 0f
+            )
+            setColor(theme.keyboardColor)
+            setStroke(dp(context, 1).coerceAtLeast(1), borderColor(theme))
+        }
+    }
+
     private fun withAlpha(color: Int, alpha: Int): Int =
         (color and 0x00FFFFFF) or ((alpha.coerceIn(0, 255)) shl 24)
 }

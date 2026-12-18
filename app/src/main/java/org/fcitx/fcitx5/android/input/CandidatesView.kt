@@ -29,6 +29,7 @@ import org.fcitx.fcitx5.android.daemon.FcitxConnection
 import org.fcitx.fcitx5.android.daemon.launchOnReady
 import org.fcitx.fcitx5.android.data.prefs.AppPrefs
 import org.fcitx.fcitx5.android.data.theme.Theme
+import org.fcitx.fcitx5.android.input.bar.KawaiiBarComponent
 import org.fcitx.fcitx5.android.input.candidates.floating.FloatingCandidatesOrientation
 import org.fcitx.fcitx5.android.input.candidates.floating.PagedCandidatesUi
 import org.fcitx.fcitx5.android.input.candidates.floating.T9CandidateAnchorMode
@@ -93,7 +94,9 @@ class CandidatesView(
     private val fontSize by candidatesPrefs.fontSize
     private val t9HanziCharacterBudget by candidatesPrefs.t9HanziCharacterBudget
     private val t9AnchorMode by candidatesPrefs.t9AnchorMode
-    private var lastAppliedAnchorMode: T9CandidateAnchorMode? = null
+    private var lastAppliedDockedFlush: Boolean? = null
+    private var isPreferAboveInputPanel = false
+    private var lastReportedDockedTopPx: Int? = null
 
     // Candidate geometry is a single tested product contract. Keeping these values together avoids
     // unsupported preference combinations that can clip focused labels or destabilize bubble width.
@@ -129,6 +132,7 @@ class CandidatesView(
      */
     private val preDrawListener = OnPreDrawListener {
         floatingWindowController.onPreDraw(floatingWindowPositionConfig())
+        notifyDockedInsetsIfChanged()
         true
     }
 
@@ -546,7 +550,11 @@ class CandidatesView(
         },
         shortcutCandidateLayout = ::t9ShortcutCandidateLayout,
         onShortcutCandidateMeasured = t9CandidateSurfaceGeometry::observeCandidateVisualWidth,
-        setPreferAboveInputPanel = floatingWindowController::setPreferAboveInputPanel,
+        setPreferAboveInputPanel = { preferAbove ->
+            isPreferAboveInputPanel = preferAbove
+            floatingWindowController.setPreferAboveInputPanel(preferAbove)
+            syncAnchorMode()
+        },
         showWhenPositioned = floatingWindowController::showWhenPositioned,
         hideSurfaceImmediately = {
             // RecyclerView won't update its items when ancestor view is GONE.
@@ -656,15 +664,51 @@ class CandidatesView(
     private var pendingChinesePanel: FcitxEvent.InputPanelEvent? = null
 
     private fun syncAnchorMode() {
-        val mode = t9AnchorMode
-        if (mode == lastAppliedAnchorMode) return
-        lastAppliedAnchorMode = mode
-        val docked = mode == T9CandidateAnchorMode.BottomDocked
-        floatingWindowController.setDockAboveInputPanel(docked)
-        candidateCard.background = T9UiTokens.makeCardBackground(ctx, theme, docked = docked)
+        val bottomDockedPref = t9AnchorMode == T9CandidateAnchorMode.BottomDocked
+        floatingWindowController.setDockAboveInputPanel(bottomDockedPref)
+        val dockedFlush = bottomDockedPref && !isPreferAboveInputPanel
+        if (dockedFlush == lastAppliedDockedFlush) return
+        lastAppliedDockedFlush = dockedFlush
+        if (dockedFlush) {
+            setPadding(0, 0, 0, 0)
+            contentWrapper.translationX = 0f
+            contentWrapper.setPadding(0, 0, 0, 0)
+            candidateCard.layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+            candidateCard.minimumHeight = dp(KawaiiBarComponent.HEIGHT)
+            candidateCard.background = T9UiTokens.makeDockedBarBackground(ctx, theme)
+            candidateCard.elevation = dp(2).toFloat()
+        } else {
+            val shadowOutset = candidateShadowOutsetPx
+            setPadding(shadowOutset, 0, shadowOutset, shadowOutset)
+            contentWrapper.translationX = -(shadowOutset - horizontalMarginPx).coerceAtLeast(0).toFloat()
+            contentWrapper.setPadding(0, 0, 0, dp(12))
+            candidateCard.layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                gravity = Gravity.START or Gravity.TOP
+            }
+            candidateCard.minimumHeight = 0
+            candidateCard.background = T9UiTokens.makeCardBackground(ctx, theme, docked = false)
+            candidateCard.elevation = dp(7).toFloat()
+        }
         candidateCard.invalidateOutline()
         floatingWindowController.requestPositionUpdate()
+        notifyDockedInsetsIfChanged()
     }
+
+    private fun notifyDockedInsetsIfChanged() {
+        val current = dockedVisibleTopPx()
+        if (current != lastReportedDockedTopPx) {
+            lastReportedDockedTopPx = current
+            post { service.requestImeInsetsRefresh() }
+        }
+    }
+
+    fun dockedVisibleTopPx(): Int? = floatingWindowController.dockedVisibleTopPx
 
     private fun syncPreeditSectionVisibility(visibility: Int) {
         if (preeditSection.visibility != visibility) {
@@ -1364,6 +1408,7 @@ class CandidatesView(
 
     private fun setCandidateWindowVisibilityImmediately(visibility: Int) {
         super.setVisibility(visibility)
+        notifyDockedInsetsIfChanged()
     }
 
     fun updateCursorAnchor(@Size(4) anchor: FloatArray, @Size(2) parent: FloatArray) {
@@ -1390,7 +1435,6 @@ class CandidatesView(
         clipChildren = false
         clipToPadding = false
         setBackgroundColor(Color.TRANSPARENT)
-        syncAnchorMode()
 
         preeditSection.addView(preeditUi.root, FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.WRAP_CONTENT,
@@ -1437,6 +1481,8 @@ class CandidatesView(
             topOfParent()
             startOfParent()
         })
+
+        syncAnchorMode()
 
         isFocusable = false
         layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)

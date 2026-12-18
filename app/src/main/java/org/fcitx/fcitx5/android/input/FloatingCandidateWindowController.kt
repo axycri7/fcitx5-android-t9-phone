@@ -44,12 +44,20 @@ class FloatingCandidateWindowController(
     private var dockAboveInputPanel = false
     private var inputPanelTop = 0
     private var bottomInsets = 0
+    private var lastDockedTopPx: Int? = null
 
     val isWaitingForPosition: Boolean
         get() = showAfterPositioned
 
     val parentWidthPx: Int
         get() = parentSize[0].roundToInt()
+
+    val dockedVisibleTopPx: Int?
+        get() = if (host.visibility == View.VISIBLE && dockAboveInputPanel && !preferAboveInputPanel) {
+            lastDockedTopPx
+        } else {
+            null
+        }
 
     fun setPreferAboveInputPanel(preferAboveInputPanel: Boolean) {
         this.preferAboveInputPanel = preferAboveInputPanel
@@ -58,6 +66,7 @@ class FloatingCandidateWindowController(
     fun setDockAboveInputPanel(docked: Boolean) {
         if (dockAboveInputPanel == docked) return
         dockAboveInputPanel = docked
+        if (!docked) lastDockedTopPx = null
         shouldUpdatePosition = true
     }
 
@@ -106,6 +115,7 @@ class FloatingCandidateWindowController(
     fun onSurfaceHidden() {
         showAfterPositioned = false
         showAfterPositionedContentReady = true
+        lastDockedTopPx = null
         host.dismissTouchReceiver()
     }
 
@@ -150,12 +160,17 @@ class FloatingCandidateWindowController(
         // parent so a pending surface still reveals instead of staying invisible while typing.
         val parentWidth = parentSize[0].takeIf { it > 0f } ?: host.parentViewWidth.toFloat()
         val parentHeight = parentSize[1].takeIf { it > 0f } ?: host.parentViewHeight.toFloat()
+        val flushBottomDock = dockAboveInputPanel && !preferAboveInputPanel
         if (parentWidth > 0) {
-            val windowMargin = (config.horizontalMarginPx - config.shadowOutsetPx).coerceAtLeast(0)
-            // The viewport is a hard bound; a preferred minimum may be wider on compact or
-            // density-overridden devices, but letting it raise maxWidth makes candidate geometry
-            // believe off-screen pixels are available.
-            val maxW = (parentWidth - 2 * windowMargin).toInt().coerceAtLeast(1)
+            val maxW = if (flushBottomDock) {
+                parentWidth.toInt().coerceAtLeast(1)
+            } else {
+                val windowMargin = (config.horizontalMarginPx - config.shadowOutsetPx).coerceAtLeast(0)
+                // The viewport is a hard bound; a preferred minimum may be wider on compact or
+                // density-overridden devices, but letting it raise maxWidth makes candidate geometry
+                // believe off-screen pixels are available.
+                (parentWidth - 2 * windowMargin).toInt().coerceAtLeast(1)
+            }
             if (host.maxWidth != maxW) {
                 host.maxWidth = maxW
                 host.requestLayout()
@@ -174,21 +189,22 @@ class FloatingCandidateWindowController(
         val width = host.width
         val height = host.height
         val selfHeight = height.toFloat()
-        val translationX = if (positioned) {
-            (config.horizontalMarginPx - config.shadowOutsetPx).coerceAtLeast(0).toFloat()
-        } else {
-            0f
+        val translationX = when {
+            !positioned -> 0f
+            flushBottomDock -> 0f
+            else -> (config.horizontalMarginPx - config.shadowOutsetPx).coerceAtLeast(0).toFloat()
         }
         val bottomLimit = parentHeight - bottomInsets
         val bottomSpace = bottomLimit - bottom
-        val anchorAbovePanel = dockAboveInputPanel || preferAboveInputPanel
         val translationY = if (!positioned) {
             0f
-        } else if (anchorAbovePanel) {
-            // Docked T9 cards and handwriting choices belong directly above the input panel,
-            // rather than jumping with remote editor cursor anchors.
-            val anchorBottom = if (inputPanelTop > 0) inputPanelTop.toFloat() else bottomLimit
-            (anchorBottom - config.inputPanelGapPx - selfHeight)
+        } else if (flushBottomDock) {
+            // Flush bottom-docked bar covers the idle toolbar at the bottom of the screen.
+            (bottomLimit - selfHeight).coerceAtLeast(0f)
+        } else if (preferAboveInputPanel && inputPanelTop > 0) {
+            // Handwriting is operated at the bottom of the screen. Its choices belong next to the
+            // tray, not to a remote editor cursor that the user's hand is no longer watching.
+            (inputPanelTop - config.inputPanelGapPx - selfHeight)
                 .coerceIn(0f, (bottomLimit - selfHeight).coerceAtLeast(0f))
         } else if (
             bottom + selfHeight > bottomLimit &&
@@ -198,6 +214,7 @@ class FloatingCandidateWindowController(
         } else {
             bottom
         }
+        lastDockedTopPx = if (positioned && flushBottomDock) translationY.roundToInt() else null
         host.setTranslation(translationX, translationY)
         if (showAfterPositioned) {
             if (!showAfterPositionedContentReady) {

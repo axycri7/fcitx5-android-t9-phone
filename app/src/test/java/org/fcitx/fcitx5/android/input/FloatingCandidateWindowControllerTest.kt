@@ -207,10 +207,31 @@ class FloatingCandidateWindowControllerTest {
     }
 
     @Test
-    fun dockAboveInputPanelAnchorsAboveInputPanelEvenWhenCursorAnchorIsPresent() {
+    fun dockAboveInputPanelAnchorsFlushAtBottomEvenWhenCursorAnchorIsPresent() {
+        val host = FakeHost(visibility = View.VISIBLE, width = 300, height = 80)
+        val controller = FloatingCandidateWindowController(host)
+        controller.setDockAboveInputPanel(true)
+        controller.setInputPanelTop(540)
+        controller.setBottomInsets(48)
+
+        controller.updateCursorAnchor(
+            anchor = floatArrayOf(10f, 80f, 0f, 40f),
+            parent = floatArrayOf(300f, 600f),
+            config = config(horizontalMarginPx = 16, shadowOutsetPx = 4, inputPanelGapPx = 8)
+        )
+
+        assertEquals(0f, host.translationX)
+        assertEquals(472f, host.translationY)
+        assertEquals(300, host.maxWidth)
+        assertEquals(472, controller.dockedVisibleTopPx)
+    }
+
+    @Test
+    fun handwritingPreferAboveInputPanelOverridesFlushBottomDock() {
         val host = FakeHost(visibility = View.VISIBLE, width = 120, height = 80)
         val controller = FloatingCandidateWindowController(host)
         controller.setDockAboveInputPanel(true)
+        controller.setPreferAboveInputPanel(true)
         controller.setInputPanelTop(420)
 
         controller.updateCursorAnchor(
@@ -220,22 +241,7 @@ class FloatingCandidateWindowControllerTest {
         )
 
         assertEquals(332f, host.translationY)
-    }
-
-    @Test
-    fun dockAboveInputPanelFallsBackToBottomLimitWhenInputPanelTopIsUnset() {
-        val host = FakeHost(visibility = View.VISIBLE, width = 120, height = 80)
-        val controller = FloatingCandidateWindowController(host)
-        controller.setDockAboveInputPanel(true)
-        controller.setBottomInsets(48)
-
-        controller.updateCursorAnchor(
-            anchor = floatArrayOf(10f, 80f, 0f, 40f),
-            parent = floatArrayOf(300f, 600f),
-            config = config(inputPanelGapPx = 8)
-        )
-
-        assertEquals(464f, host.translationY)
+        assertEquals(null, controller.dockedVisibleTopPx)
     }
 
     private fun config(
