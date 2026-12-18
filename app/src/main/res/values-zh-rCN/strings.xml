@@ -436,6 +436,7 @@
     <string name="candidates_t9_row_vertical_gap">候选框行间距</string>
     <string name="candidates_t9_candidate_item_spacing">候选词间距</string>
     <string name="candidates_t9_item_horizontal_padding">候选词内边距</string>
+    <string name="candidates_t9_inline_preedit">输入框内显示输入内容</string>
     <string name="restart_fcitx_instance">重启 Fcitx 实例</string>
     <string name="restart_fcitx_instance_confirm">Fcitx 实例将被销毁并重新初始化。继续吗？</string>
     <string name="ignore_system_window_insets">忽略系统窗口边衬区 (WindowInsets)</string>

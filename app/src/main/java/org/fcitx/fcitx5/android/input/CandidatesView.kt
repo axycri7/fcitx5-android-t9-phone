@@ -566,7 +566,16 @@ class CandidatesView(
             setCandidateWindowVisibilityImmediately(INVISIBLE)
         },
         onPreeditVisibilityChanged = ::syncPreeditSectionVisibility,
-        onFocusChanged = ::syncPinyinStripFocusStyle
+        onFocusChanged = ::syncPinyinStripFocusStyle,
+        isInlinePreeditEnabled = service::canUseT9InlinePreedit,
+        onInlinePreeditChanged = { text ->
+            val suppressInlineEditorText =
+                t9CandidateUiSnapshotPipeline.shownSource ==
+                    T9CandidateUiSnapshotPipeline.ShownSource.PENDING_PUNCTUATION ||
+                    t9CandidateUiSnapshotPipeline.shownSource ==
+                    T9CandidateUiSnapshotPipeline.ShownSource.CHINESE_PREDICTION
+            service.syncT9InlinePreedit(if (suppressInlineEditorText) null else text)
+        }
     )
     private val t9CandidateUiRenderer = T9CandidateUiRenderer(t9CandidateSurfaceAdapter)
 
@@ -925,6 +934,7 @@ class CandidatesView(
         t9RefreshGeneration.cancel()
         floatingWindowController.onSurfaceHidden()
         t9CandidateSurfaceAdapter.cancelPendingPinyinReveal()
+        service.syncT9InlinePreedit(null)
         // A hidden row must stop owning physical OK and numeric shortcuts immediately, even if
         // Android keeps the last complete render tree around for the next atomic frame.
         t9CandidateUiSnapshotPipeline.invalidateShownInteraction()
@@ -1523,6 +1533,7 @@ class CandidatesView(
     }
 
     override fun onDetachedFromWindow() {
+        service.syncT9InlinePreedit(null)
         t9CandidateSurfaceAdapter.cancelPendingPinyinReveal()
         viewTreeObserver.removeOnDrawListener(drawListener)
         viewTreeObserver.removeOnPreDrawListener(preDrawListener)

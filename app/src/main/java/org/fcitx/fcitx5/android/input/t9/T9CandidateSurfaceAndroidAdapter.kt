@@ -26,7 +26,9 @@ class T9CandidateSurfaceAndroidAdapter(
     private val showWhenPositioned: (contentReady: Boolean) -> Unit,
     private val hideSurfaceImmediately: () -> Unit,
     private val onPreeditVisibilityChanged: (Int) -> Unit = {},
-    private val onFocusChanged: (T9CandidateFocus) -> Unit = {}
+    private val onFocusChanged: (T9CandidateFocus) -> Unit = {},
+    private val isInlinePreeditEnabled: () -> Boolean = { false },
+    private val onInlinePreeditChanged: (String?) -> Unit = {}
 ) : T9CandidateUiRenderer.Delegate {
     private var lastRenderedFocus = T9CandidateFocus.BOTTOM
     private var activeGenerationId = 0L
@@ -40,6 +42,13 @@ class T9CandidateSurfaceAndroidAdapter(
     }
 
     override fun renderPreedit(panel: FcitxEvent.InputPanelEvent.Data, reserveRow: Boolean) {
+        if (isInlinePreeditEnabled()) {
+            preeditUi.root.visibility = View.GONE
+            onPreeditVisibilityChanged(View.GONE)
+            onInlinePreeditChanged(panel.preedit.toString().takeIf { it.isNotEmpty() })
+            return
+        }
+        onInlinePreeditChanged(null)
         preeditUi.update(panel)
         val visibility = when {
             preeditUi.visible -> View.VISIBLE
@@ -141,6 +150,7 @@ class T9CandidateSurfaceAndroidAdapter(
     }
 
     override fun hideCandidateUi() {
+        onInlinePreeditChanged(null)
         hideSurfaceImmediately()
     }
 
@@ -154,6 +164,7 @@ class T9CandidateSurfaceAndroidAdapter(
         emptyPaged: FcitxEvent.PagedCandidateEvent.Data,
         orientation: FloatingCandidatesOrientation
     ) {
+        onInlinePreeditChanged(null)
         preeditUi.update(inputPanel)
         preeditUi.root.visibility = View.GONE
         onPreeditVisibilityChanged(View.GONE)

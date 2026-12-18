@@ -506,6 +506,33 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
 
     private val composing = CursorRange()
     private var composingText = FormattedText.Empty
+    private var t9InlinePreeditActive = false
+
+    fun canUseT9InlinePreedit(): Boolean =
+        prefs.candidates.t9InlinePreedit.getValue() &&
+            capabilityFlags.has(CapabilityFlag.Preedit) &&
+            !capabilityFlags.has(CapabilityFlag.Password)
+
+    fun syncT9InlinePreedit(text: String?) {
+        val normalized = text?.takeIf { it.isNotEmpty() }
+        if (normalized == null || !canUseT9InlinePreedit()) {
+            if (t9InlinePreeditActive) {
+                t9InlinePreeditActive = false
+                if (composing.isNotEmpty()) {
+                    updateComposingText(FormattedText.Empty)
+                }
+            }
+            return
+        }
+        t9InlinePreeditActive = true
+        updateComposingText(
+            FormattedText(
+                strings = arrayOf(normalized),
+                flags = intArrayOf(TextFormatFlag.Underline.flag),
+                cursor = normalized.length
+            )
+        )
+    }
 
     private fun clearT9CompositionState() {
         flushPendingT9Selection()
@@ -642,6 +669,7 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
                 hasPendingPunctuation = t9PunctuationCoordinator.isPending
             )
         ) return
+        syncT9InlinePreedit(null)
         clearT9CompositionState()
         clearTransientInputUiState()
         currentInputConnection?.finishComposingText()
@@ -655,6 +683,7 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
     private fun discardChineseCompositionForModeSwitch() {
         // Long-press # in Chinese composition means "I forgot to switch modes"; discard the
         // unfinished Chinese input instead of committing or opening Rime's expansion list.
+        syncT9InlinePreedit(null)
         resetComposingState()
         clearTransientInputUiState()
         currentInputConnection?.finishComposingText()
@@ -667,6 +696,7 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
     private fun resetAndroidComposingState() {
         composing.clear()
         composingText = FormattedText.Empty
+        t9InlinePreeditActive = false
     }
 
     private fun resetComposingState() {

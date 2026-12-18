@@ -417,6 +417,7 @@ class AppearanceAndCandidatesSettingsFragment : GroupedManagedPreferenceFragment
                 prefs.candidates.fontSize.key,
                 prefs.candidates.t9HanziCharacterBudget.key,
                 prefs.candidates.t9AnchorMode.key,
+                prefs.candidates.t9InlinePreedit.key,
                 prefs.candidates.t9CardCornerRadius.key,
                 prefs.candidates.t9ItemCornerRadius.key,
                 prefs.candidates.t9CardHorizontalPadding.key,

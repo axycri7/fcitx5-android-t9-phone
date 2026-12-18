@@ -254,6 +254,12 @@ class AppPrefs(private val sharedPreferences: SharedPreferences) {
             T9CandidateAnchorMode.BottomDocked
         )
 
+        val t9InlinePreedit = switch(
+            R.string.candidates_t9_inline_preedit,
+            "candidates_t9_inline_preedit",
+            true
+        )
+
         val t9CardCornerRadius = int(
             R.string.candidates_t9_card_corner_radius,
             "candidates_t9_card_corner_radius",
