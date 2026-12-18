@@ -41,4 +41,20 @@ class T9ModeCoordinatorTest {
             events
         )
     }
+
+    @Test
+    fun switchToModeAllowsSkippingChineseForPasswordFields() {
+        val coordinator = T9ModeCoordinator(
+            beforeModeChange = {},
+            onEnglishModeEntered = {},
+            onModeLabelChanged = {},
+            showModeIndicator = {}
+        )
+
+        coordinator.switchToMode(T9InputMode.NUMBER)
+        assertEquals(T9InputMode.NUMBER, coordinator.current)
+
+        coordinator.switchToMode(T9InputMode.ENGLISH)
+        assertEquals(T9InputMode.ENGLISH, coordinator.current)
+    }
 }

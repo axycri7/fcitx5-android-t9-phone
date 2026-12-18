@@ -458,7 +458,7 @@
     <string name="share">分享</string>
     <string name="emoji_and_symbols">表情和符號</string>
     <string name="t9_compact_status_dock">T9 非觸控機最佳化</string>
-    <string name="t9_compact_status_dock_summary">針對實體按鍵機最佳化：空閒時隱藏底部欄，並隱藏候選欄左右的觸控翻頁箭頭</string>
+    <string name="t9_compact_status_dock_summary">針對實體按鍵機最佳化：空閒時隱藏底部欄，隱藏候選欄觸控翻頁箭頭，並在密碼框維持實體九鍵輸入</string>
     <string name="default_emoji_skin_tone">默認表情膚色修改</string>
     <string name="emoji_skin_tone_none">不修改</string>
     <string name="emoji_skin_tone_type_1_2">🏻 淺膚色 (Type-1-2)</string>

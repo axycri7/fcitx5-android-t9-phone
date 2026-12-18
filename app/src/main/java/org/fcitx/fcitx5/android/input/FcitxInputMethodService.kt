@@ -246,7 +246,7 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
     private val physicalT9KeyHost = PhysicalT9KeyHostAdapter(
         state = PhysicalT9KeyHostAdapter.State(
             isInInputMode = { inputDeviceMgr.isInInputMode },
-            mode = { currentT9Mode },
+            mode = ::effectiveT9ModeForPhysicalInput,
             isSmartEnglishActive = ::isSmartEnglishT9Active,
             chineseComposing = { getT9InputState() == ChineseT9CompositionLifecycle.InputState.COMPOSING },
             compositionKeyCount = ::getT9CompositionKeyCount,
@@ -2823,7 +2823,9 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
         t9PunctuationCoordinator.moveSelection(index)
 
     private fun isSmartEnglishT9Active(): Boolean =
-        currentT9Mode == T9InputMode.ENGLISH && smartEnglishModeController.enabled
+        !isPasswordInputSessionActive() &&
+            currentT9Mode == T9InputMode.ENGLISH &&
+            smartEnglishModeController.enabled
 
     fun isSmartEnglishT9InputModeActive(): Boolean =
         !isPasswordInputSessionActive() && isSmartEnglishT9Active()
@@ -2971,14 +2973,33 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
      */
     var onT9ModeChanged: ((String) -> Unit)? = null
 
-    fun getCurrentT9ModeLabel(): String = if (currentT9Mode == T9InputMode.CHINESE) {
-        getString(activeChineseT9Scheme.compactLabelRes)
-    } else {
-        t9ModeCoordinator.currentLabel
+    private fun effectiveT9ModeForPhysicalInput(): T9InputMode =
+        if (isPasswordInputSessionActive() && currentT9Mode == T9InputMode.CHINESE) {
+            T9InputMode.ENGLISH
+        } else {
+            currentT9Mode
+        }
+
+    fun getCurrentT9ModeLabel(): String {
+        val effectiveMode = effectiveT9ModeForPhysicalInput()
+        return if (effectiveMode == T9InputMode.CHINESE) {
+            getString(activeChineseT9Scheme.compactLabelRes)
+        } else {
+            effectiveMode.label
+        }
     }
 
     fun switchToNextT9Mode() {
-        t9ModeCoordinator.switchToNextMode()
+        if (isPasswordInputSessionActive()) {
+            val target = if (effectiveT9ModeForPhysicalInput() == T9InputMode.NUMBER) {
+                T9InputMode.ENGLISH
+            } else {
+                T9InputMode.NUMBER
+            }
+            t9ModeCoordinator.switchToMode(target)
+        } else {
+            t9ModeCoordinator.switchToNextMode()
+        }
     }
 
     private fun updateT9StatusBarIcon() {
@@ -2987,7 +3008,7 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
             return
         }
         val iconRes = org.fcitx.fcitx5.android.input.t9.T9StatusIconMapper.iconRes(
-            mode = currentT9Mode,
+            mode = effectiveT9ModeForPhysicalInput(),
             chineseScheme = activeChineseT9Scheme,
             modeLabel = getCurrentT9ModeLabel()
         )
@@ -3835,9 +3856,10 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
         postFcitxJob {
             focus(true)
         }
+        val allowAutoTouchPasswordKeyboard = !keyboardPrefs.t9CompactStatusDock.getValue()
         val shouldStartInputView = inputDeviceMgr.evaluateOnStartInputView(info, this) ||
             (!inputDeviceMgr.isPassthroughInput &&
-                (capabilityFlags.has(CapabilityFlag.Password) ||
+                ((allowAutoTouchPasswordKeyboard && capabilityFlags.has(CapabilityFlag.Password)) ||
                     inputView?.isTemporaryPasswordKeyboardVisible() == true))
         if (shouldStartInputView) {
             // because onStartInputView will always be called after onStartInput,

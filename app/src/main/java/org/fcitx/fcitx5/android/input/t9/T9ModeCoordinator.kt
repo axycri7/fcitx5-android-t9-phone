@@ -19,10 +19,14 @@ class T9ModeCoordinator(
         get() = current.label
 
     fun switchToNextMode() {
+        switchToMode(current.next())
+    }
+
+    fun switchToMode(target: T9InputMode) {
         // Mode switches must clear composition before observers see the new label, otherwise
         // stale Smart English digits can leak into the first frame of the next mode.
         beforeModeChange()
-        current = current.next()
+        current = target
         if (current == T9InputMode.ENGLISH) {
             onEnglishModeEntered()
         }
