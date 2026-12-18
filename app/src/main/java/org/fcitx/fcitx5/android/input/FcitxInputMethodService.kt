@@ -1968,14 +1968,19 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
         // When using virtual keyboard OR T9 input mode (physical T9 phone with on-screen control bar),
         // make the area of keyboardView touchable so it can receive tap events.
         run {
-            inputView?.keyboardView?.getLocationInWindow(inputViewLocation)
-            candidatesView?.updateInputPanelTop(inputViewLocation[1])
-            val dockedCandidateTop = candidatesView?.dockedVisibleTopPx()
-            val effectiveTop = if (dockedCandidateTop != null) {
-                minOf(inputViewLocation[1], dockedCandidateTop)
-            } else {
+            val navBarHeight =
+                decorView.findViewById<View>(android.R.id.navigationBarBackground)?.height ?: 0
+            val fallbackBottom = (decorView.height - navBarHeight).coerceAtLeast(0)
+            val kbView = inputView?.keyboardView
+            val panelTop = if (kbView != null && kbView.visibility == View.VISIBLE) {
+                kbView.getLocationInWindow(inputViewLocation)
                 inputViewLocation[1]
+            } else {
+                fallbackBottom
             }
+            candidatesView?.updateInputPanelTop(panelTop)
+            val dockedCandidateTop = candidatesView?.dockedVisibleTopPx()
+            val effectiveTop = dockedCandidateTop?.let { minOf(panelTop, it) } ?: panelTop
             outInsets.apply {
                 contentTopInsets = effectiveTop
                 visibleTopInsets = effectiveTop
@@ -3424,8 +3429,14 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
     private fun routeT9KeyDown(input: PhysicalInputRouter.Input): PhysicalInputRouter.Result? {
         if (isHandwritingInputActive()) return null
         val result = physicalT9KeyHandler.handleKeyDown(input.keyCode, input.event)
-        return PhysicalInputRouter.Result(result.handled, result.consumedKeyUp)
+        val routed = PhysicalInputRouter.Result(result.handled, result.consumedKeyUp)
             .takeIf { it.handled || it.consumeKeyUp != null }
+            ?: return null
+        if (inputDeviceMgr.evaluateOnHandledT9KeyDown()) {
+            postFcitxJob { focus(true) }
+            forceShowSelf()
+        }
+        return routed
     }
 
     private fun routeSelectionModeEntryKeyDown(

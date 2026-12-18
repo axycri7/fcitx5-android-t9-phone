@@ -136,6 +136,22 @@ class InputDeviceManager(private val onChange: (Boolean) -> Unit) {
         }
     }
 
+    /**
+     * @return should force show input views when a physical T9 key was handled
+     */
+    fun evaluateOnHandledT9KeyDown(): Boolean {
+        if (isDialerField) return false
+        if (startedInputView) {
+            isVirtualKeyboard = false
+            return false
+        }
+        val showInputView = !isNullInputType
+        if (showInputView) {
+            isVirtualKeyboard = false
+        }
+        return showInputView
+    }
+
     private fun evaluateOnKeyDownInner(service: FcitxInputMethodService) {
         isVirtualKeyboard = false
     }
