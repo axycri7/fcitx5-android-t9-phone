@@ -96,7 +96,9 @@ class LabeledCandidateItemUi(
             LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
-            )
+            ).apply {
+                topMargin = (ctx.resources.displayMetrics.density).roundToInt().coerceAtLeast(1)
+            }
         )
     }
 
@@ -173,6 +175,7 @@ class LabeledCandidateItemUi(
                 renderedTextKey = candidate.text
             }
             shortcutText.setTextColor(if (active) theme.genericActiveForegroundColor else theme.candidateCommentColor)
+            shortcutText.alpha = if (active) 0.95f else 0.7f
             if (!TextUtils.equals(shortcutText.text, shortcutLabel)) {
                 shortcutText.text = shortcutLabel
             }

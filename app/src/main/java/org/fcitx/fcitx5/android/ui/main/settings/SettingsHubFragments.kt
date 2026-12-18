@@ -415,7 +415,8 @@ class AppearanceAndCandidatesSettingsFragment : GroupedManagedPreferenceFragment
             prefs.candidates,
             setOf(
                 prefs.candidates.fontSize.key,
-                prefs.candidates.t9HanziCharacterBudget.key
+                prefs.candidates.t9HanziCharacterBudget.key,
+                prefs.candidates.t9AnchorMode.key
             )
         )
     )

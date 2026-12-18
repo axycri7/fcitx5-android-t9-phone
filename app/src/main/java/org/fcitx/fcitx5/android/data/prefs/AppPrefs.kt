@@ -15,6 +15,7 @@ import org.fcitx.fcitx5.android.R
 import org.fcitx.fcitx5.android.data.InputFeedbacks.InputFeedbackMode
 import org.fcitx.fcitx5.android.input.InputUiFont
 import org.fcitx.fcitx5.android.input.bar.ToolbarButtonOrder
+import org.fcitx.fcitx5.android.input.candidates.floating.T9CandidateAnchorMode
 import org.fcitx.fcitx5.android.input.handwriting.HandwritingBrushStyle
 import org.fcitx.fcitx5.android.input.picker.PickerWindow
 import org.fcitx.fcitx5.android.input.popup.EmojiModifier
@@ -238,6 +239,12 @@ class AppPrefs(private val sharedPreferences: SharedPreferences) {
 
         val t9HanziCharacterBudget =
             int(R.string.candidates_t9_hanzi_character_budget, "candidates_t9_hanzi_character_budget", 10, 4, 24)
+
+        val t9AnchorMode = enumList(
+            R.string.candidates_t9_anchor_mode,
+            "candidates_t9_anchor_mode",
+            T9CandidateAnchorMode.BottomDocked
+        )
     }
 
     inner class Clipboard : ManagedPreferenceCategory(R.string.clipboard, sharedPreferences) {

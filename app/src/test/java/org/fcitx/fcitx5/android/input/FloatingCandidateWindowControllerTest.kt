@@ -206,6 +206,38 @@ class FloatingCandidateWindowControllerTest {
         assertEquals(120f, host.translationY)
     }
 
+    @Test
+    fun dockAboveInputPanelAnchorsAboveInputPanelEvenWhenCursorAnchorIsPresent() {
+        val host = FakeHost(visibility = View.VISIBLE, width = 120, height = 80)
+        val controller = FloatingCandidateWindowController(host)
+        controller.setDockAboveInputPanel(true)
+        controller.setInputPanelTop(420)
+
+        controller.updateCursorAnchor(
+            anchor = floatArrayOf(10f, 80f, 0f, 40f),
+            parent = floatArrayOf(300f, 600f),
+            config = config(inputPanelGapPx = 8)
+        )
+
+        assertEquals(332f, host.translationY)
+    }
+
+    @Test
+    fun dockAboveInputPanelFallsBackToBottomLimitWhenInputPanelTopIsUnset() {
+        val host = FakeHost(visibility = View.VISIBLE, width = 120, height = 80)
+        val controller = FloatingCandidateWindowController(host)
+        controller.setDockAboveInputPanel(true)
+        controller.setBottomInsets(48)
+
+        controller.updateCursorAnchor(
+            anchor = floatArrayOf(10f, 80f, 0f, 40f),
+            parent = floatArrayOf(300f, 600f),
+            config = config(inputPanelGapPx = 8)
+        )
+
+        assertEquals(464f, host.translationY)
+    }
+
     private fun config(
         horizontalMarginPx: Int = 12,
         shadowOutsetPx: Int = 4,

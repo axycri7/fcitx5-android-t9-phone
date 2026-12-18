@@ -31,6 +31,7 @@ import org.fcitx.fcitx5.android.data.prefs.AppPrefs
 import org.fcitx.fcitx5.android.data.theme.Theme
 import org.fcitx.fcitx5.android.input.candidates.floating.FloatingCandidatesOrientation
 import org.fcitx.fcitx5.android.input.candidates.floating.PagedCandidatesUi
+import org.fcitx.fcitx5.android.input.candidates.floating.T9CandidateAnchorMode
 import org.fcitx.fcitx5.android.input.candidates.floating.T9ShortcutCandidatesUi
 import org.fcitx.fcitx5.android.input.preedit.PreeditUi
 import org.fcitx.fcitx5.android.input.t9.ChinesePredictionCandidateSession
@@ -60,6 +61,7 @@ import org.fcitx.fcitx5.android.input.t9.T9ResponsivenessTrace
 import org.fcitx.fcitx5.android.input.t9.T9SemanticTextView
 import org.fcitx.fcitx5.android.input.t9.T9ShortcutCandidateLayout
 import org.fcitx.fcitx5.android.input.t9.T9CandidateRefreshGeneration
+import org.fcitx.fcitx5.android.input.t9.T9UiTokens
 import splitties.dimensions.dp
 import splitties.views.dsl.constraintlayout.below
 import splitties.views.dsl.constraintlayout.bottomOfParent
@@ -90,20 +92,21 @@ class CandidatesView(
     private val candidatesPrefs = prefs.candidates
     private val fontSize by candidatesPrefs.fontSize
     private val t9HanziCharacterBudget by candidatesPrefs.t9HanziCharacterBudget
+    private val t9AnchorMode by candidatesPrefs.t9AnchorMode
+    private var lastAppliedAnchorMode: T9CandidateAnchorMode? = null
 
     // Candidate geometry is a single tested product contract. Keeping these values together avoids
     // unsupported preference combinations that can clip focused labels or destabilize bubble width.
     private val orientation = FloatingCandidatesOrientation.Automatic
     private val windowMinWidth = 400
-    private val windowPadding = 4
-    private val windowRadius = 4
+    private val windowPadding = T9UiTokens.CARD_PADDING_HORIZONTAL_DP
+    private val windowRadius = T9UiTokens.CHIP_CORNER_RADIUS_DP.toInt()
     private val itemPaddingVertical = 0
-    private val itemPaddingHorizontal = 2
+    private val itemPaddingHorizontal = T9UiTokens.ITEM_HORIZONTAL_PADDING_DP
     private val horizontalMargin = 8
-    private val bubbleGap = 4
-    private val candidateItemSpacing = 4
+    private val candidateItemSpacing = T9UiTokens.CANDIDATE_ITEM_SPACING_DP
     private val t9TopBottomRowRatioPercent = 82
-    private val showPaginationArrows = false
+    private val showPaginationArrows = true
 
     private var inputPanel = FcitxEvent.InputPanelEvent.Data()
     private var paged = FcitxEvent.PagedCandidateEvent.Data.Empty
@@ -550,7 +553,9 @@ class CandidatesView(
             floatingWindowController.onSurfaceHidden()
             t9PinyinRowAdapter.cancelPendingReveal()
             setCandidateWindowVisibilityImmediately(INVISIBLE)
-        }
+        },
+        onPreeditVisibilityChanged = ::syncPreeditSectionVisibility,
+        onFocusChanged = ::syncPinyinStripFocusStyle
     )
     private val t9CandidateUiRenderer = T9CandidateUiRenderer(t9CandidateSurfaceAdapter)
 
@@ -582,18 +587,12 @@ class CandidatesView(
 
     private val pinyinToHanziGapPx: Int get() = dp(T9_PINYIN_TO_HANZI_GAP_DP)
 
-    /** Vertical container for the two bubbles (first row; second+third rows). */
+    /** Vertical container for the unified T9 candidate card. */
     private val contentWrapper = LinearLayout(ctx).apply {
         orientation = LinearLayout.VERTICAL
         clipChildren = false
         clipToPadding = false
         setPadding(0, 0, 0, dp(12))
-    }
-
-    private fun makeBubbleBackground() = GradientDrawable().apply {
-        setColor(theme.keyboardColor)
-        shape = GradientDrawable.RECTANGLE
-        cornerRadius = dp(windowRadius).toFloat()
     }
 
     private fun View.applyCandidateBubbleShadow() {
@@ -605,19 +604,49 @@ class CandidatesView(
         }
     }
 
-    /** Bubble 1: first row only; width = preedit content (left-aligned with bubble 2). */
-    private val bubble1Wrapper = FrameLayout(ctx).apply {
-        setPadding(dp(windowPadding), dp(windowPadding), dp(windowPadding), dp(windowPadding))
-        background = makeBubbleBackground()
-        clipToOutline = true
-        outlineProvider = ViewOutlineProvider.BACKGROUND
-        applyCandidateBubbleShadow()
+    private val pinyinFocusedBackground = GradientDrawable().apply {
+        shape = GradientDrawable.RECTANGLE
+        cornerRadius = T9UiTokens.dp(ctx, T9UiTokens.CHIP_CORNER_RADIUS_DP)
+        setColor(T9UiTokens.focusedStripColor(theme))
     }
 
-    /** Bubble 2: deterministic T9 rows; pinyin row is top, Hanzi row is explicitly offset below it. */
-    private val bubble2Wrapper = FrameLayout(ctx).apply {
-        setPadding(dp(windowPadding), dp(windowPadding), dp(windowPadding), dp(windowPadding))
-        background = makeBubbleBackground()
+    private val preeditSection = FrameLayout(ctx).apply {
+        setPadding(
+            dp(windowPadding),
+            0,
+            dp(windowPadding),
+            dp(T9UiTokens.SECTION_VERTICAL_GAP_DP)
+        )
+        visibility = View.GONE
+    }
+
+    private val preeditDivider = View(ctx).apply {
+        setBackgroundColor(T9UiTokens.dividerColor(theme))
+        visibility = View.GONE
+    }
+
+    private val pinyinDivider = View(ctx).apply {
+        setBackgroundColor(T9UiTokens.dividerColor(theme))
+        visibility = View.GONE
+    }
+
+    /** Body area inside [candidateCard]: pinyin row at top, divider, then Hanzi row offset below it. */
+    private val candidateBodyWrapper = FrameLayout(ctx).apply {
+        setPadding(dp(windowPadding), 0, dp(windowPadding), 0)
+        clipChildren = false
+        clipToPadding = false
+    }
+
+    /** Unified T9 candidate card combining preedit, reading filter row, and candidates. */
+    private val candidateCard = LinearLayout(ctx).apply {
+        orientation = LinearLayout.VERTICAL
+        val verticalPad = dp(T9UiTokens.CARD_PADDING_VERTICAL_DP)
+        setPadding(0, verticalPad, 0, verticalPad)
+        background = T9UiTokens.makeCardBackground(
+            ctx,
+            theme,
+            docked = t9AnchorMode == T9CandidateAnchorMode.BottomDocked
+        )
         clipToOutline = true
         outlineProvider = ViewOutlineProvider.BACKGROUND
         clipChildren = false
@@ -626,7 +655,44 @@ class CandidatesView(
     }
     private var pendingChinesePanel: FcitxEvent.InputPanelEvent? = null
 
+    private fun syncAnchorMode() {
+        val mode = t9AnchorMode
+        if (mode == lastAppliedAnchorMode) return
+        lastAppliedAnchorMode = mode
+        val docked = mode == T9CandidateAnchorMode.BottomDocked
+        floatingWindowController.setDockAboveInputPanel(docked)
+        candidateCard.background = T9UiTokens.makeCardBackground(ctx, theme, docked = docked)
+        candidateCard.invalidateOutline()
+        floatingWindowController.requestPositionUpdate()
+    }
+
+    private fun syncPreeditSectionVisibility(visibility: Int) {
+        if (preeditSection.visibility != visibility) {
+            preeditSection.visibility = visibility
+        }
+        if (preeditDivider.visibility != visibility) {
+            preeditDivider.visibility = visibility
+        }
+        val bodyTopPadding = if (visibility == View.GONE) 0 else dp(T9UiTokens.SECTION_VERTICAL_GAP_DP)
+        if (candidateBodyWrapper.paddingTop != bodyTopPadding) {
+            candidateBodyWrapper.setPadding(
+                candidateBodyWrapper.paddingLeft,
+                bodyTopPadding,
+                candidateBodyWrapper.paddingRight,
+                candidateBodyWrapper.paddingBottom
+            )
+        }
+    }
+
+    private fun syncPinyinStripFocusStyle(focus: T9CandidateFocus) {
+        val targetBackground = if (focus == T9CandidateFocus.TOP) pinyinFocusedBackground else null
+        if (pinyinRowWrapper.background !== targetBackground) {
+            pinyinRowWrapper.background = targetBackground
+        }
+    }
+
     override fun onStartHandleFcitxEvent() {
+        syncAnchorMode()
         val cached = fcitx.cachedState
         if (service.isChineseT9InputModeActive()) {
             cached.presentationFrame?.let {
@@ -896,6 +962,7 @@ class CandidatesView(
     private fun updateUi(
         generation: T9CandidateRefreshGeneration.Generation
     ) = T9ResponsivenessTrace.measure("CandidatesView.updateUi") {
+        syncAnchorMode()
         val traceId = generation.traceInputId
         val snapshot = buildT9CandidateUiState() ?: return@measure
         T9ResponsivenessTrace.markSnapshotReady(traceId)
@@ -1104,6 +1171,22 @@ class CandidatesView(
                 candidateRowWrapper.layoutParams = params
             }
         }
+        val showDivider = offset > pinyinBarRowHeightPx
+        val dividerHeight = dp(1).coerceAtLeast(1)
+        val dividerVisibility = if (showDivider) View.VISIBLE else View.GONE
+        if (pinyinDivider.visibility != dividerVisibility) {
+            pinyinDivider.visibility = dividerVisibility
+        }
+        if (showDivider) {
+            val dividerTop = pinyinBarRowHeightPx +
+                ((offset - pinyinBarRowHeightPx - dividerHeight) / 2).coerceAtLeast(0)
+            (pinyinDivider.layoutParams as? FrameLayout.LayoutParams)?.let { params ->
+                if (params.topMargin != dividerTop) {
+                    params.topMargin = dividerTop
+                    pinyinDivider.layoutParams = params
+                }
+            }
+        }
     }
 
     private fun preparedT9PinyinMeasurePaint(): TextPaint {
@@ -1307,37 +1390,48 @@ class CandidatesView(
         clipChildren = false
         clipToPadding = false
         setBackgroundColor(Color.TRANSPARENT)
-        // Two bubbles: bubble1 = first row (width by pinyin), bubble2 = second + third rows
+        syncAnchorMode()
 
-        bubble1Wrapper.addView(preeditUi.root, FrameLayout.LayoutParams(
+        preeditSection.addView(preeditUi.root, FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.WRAP_CONTENT,
             preeditRowHeightPx
         ).apply { gravity = Gravity.START or Gravity.TOP })
 
-        // Pinyin bar: width 0 so bubble2 width is driven only by candidates; we sync width after layout.
-        bubble2Wrapper.addView(pinyinRowWrapper, FrameLayout.LayoutParams(
+        // Pinyin bar: width 0 so body width is driven only by candidates; we sync width after layout.
+        candidateBodyWrapper.addView(pinyinRowWrapper, FrameLayout.LayoutParams(
             0,
             pinyinBarRowHeightPx
         ).apply {
             gravity = Gravity.START or Gravity.TOP
         })
-        bubble2Wrapper.addView(candidateRowWrapper, FrameLayout.LayoutParams(
+        candidateBodyWrapper.addView(pinyinDivider, FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            dp(1).coerceAtLeast(1)
+        ).apply {
+            gravity = Gravity.START or Gravity.TOP
+        })
+        candidateBodyWrapper.addView(candidateRowWrapper, FrameLayout.LayoutParams(
             FrameLayout.LayoutParams.WRAP_CONTENT,
             FrameLayout.LayoutParams.WRAP_CONTENT
         ).apply { gravity = Gravity.START or Gravity.TOP })
-        // Bubble 1: width by pinyin content, left-aligned
-        contentWrapper.addView(bubble1Wrapper, LinearLayout.LayoutParams(
+
+        candidateCard.addView(preeditSection, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.WRAP_CONTENT,
             LinearLayout.LayoutParams.WRAP_CONTENT
         ).apply { gravity = Gravity.START or Gravity.TOP })
-        // Bubble 2: width by content (candidates row), right edge at content width within margin
-        contentWrapper.addView(bubble2Wrapper, LinearLayout.LayoutParams(
+        candidateCard.addView(preeditDivider, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            dp(1).coerceAtLeast(1)
+        ))
+        candidateCard.addView(candidateBodyWrapper, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.WRAP_CONTENT,
             LinearLayout.LayoutParams.WRAP_CONTENT
-        ).apply {
-            gravity = Gravity.START or Gravity.TOP
-            topMargin = dp(bubbleGap)
-        })
+        ).apply { gravity = Gravity.START or Gravity.TOP })
+
+        contentWrapper.addView(candidateCard, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.WRAP_CONTENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT
+        ).apply { gravity = Gravity.START or Gravity.TOP })
 
         add(contentWrapper, lParams(matchParent, wrapContent) {
             topOfParent()
@@ -1380,7 +1474,7 @@ class CandidatesView(
     }
 
     companion object {
-        private const val T9_PINYIN_TO_HANZI_GAP_DP = 2
+        private const val T9_PINYIN_TO_HANZI_GAP_DP = T9UiTokens.PINYIN_TO_HANZI_GAP_DP
         private const val T9_PINYIN_ROW_MIN_VISIBLE_CHIPS = 4
         private const val T9_PINYIN_ROW_OVERFLOW_HINT_MIN_WIDTH_DP = 10
         private const val T9_PINYIN_ROW_FOLDED_EDGE_SAFETY_DP = 2

@@ -24,7 +24,9 @@ class T9CandidateSurfaceAndroidAdapter(
     private val onShortcutCandidateMeasured: (generationId: Long, widthPx: Int?) -> Unit,
     private val setPreferAboveInputPanel: (Boolean) -> Unit,
     private val showWhenPositioned: (contentReady: Boolean) -> Unit,
-    private val hideSurfaceImmediately: () -> Unit
+    private val hideSurfaceImmediately: () -> Unit,
+    private val onPreeditVisibilityChanged: (Int) -> Unit = {},
+    private val onFocusChanged: (T9CandidateFocus) -> Unit = {}
 ) : T9CandidateUiRenderer.Delegate {
     private var lastRenderedFocus = T9CandidateFocus.BOTTOM
     private var activeGenerationId = 0L
@@ -39,11 +41,13 @@ class T9CandidateSurfaceAndroidAdapter(
 
     override fun renderPreedit(panel: FcitxEvent.InputPanelEvent.Data, reserveRow: Boolean) {
         preeditUi.update(panel)
-        preeditUi.root.visibility = when {
+        val visibility = when {
             preeditUi.visible -> View.VISIBLE
             reserveRow -> View.INVISIBLE
             else -> View.GONE
         }
+        preeditUi.root.visibility = visibility
+        onPreeditVisibilityChanged(visibility)
     }
 
     override fun renderCandidates(
@@ -128,6 +132,7 @@ class T9CandidateSurfaceAndroidAdapter(
         pinyinRowAdapter.renderFocus(focus, lastRenderedFocus)
         candidatesUi.setHighlightActive(!topFocused)
         shortcutCandidatesUi.setHighlightActive(!topFocused)
+        onFocusChanged(focus)
         lastRenderedFocus = focus
     }
 
@@ -141,6 +146,7 @@ class T9CandidateSurfaceAndroidAdapter(
 
     fun resetFocus() {
         lastRenderedFocus = T9CandidateFocus.BOTTOM
+        onFocusChanged(T9CandidateFocus.BOTTOM)
     }
 
     fun clear(
@@ -150,6 +156,7 @@ class T9CandidateSurfaceAndroidAdapter(
     ) {
         preeditUi.update(inputPanel)
         preeditUi.root.visibility = View.GONE
+        onPreeditVisibilityChanged(View.GONE)
         pinyinRowAdapter.clear()
         resetFocus()
         candidatesUi.update(emptyPaged, orientation)

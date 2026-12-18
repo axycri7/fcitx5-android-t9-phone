@@ -41,6 +41,7 @@ class FloatingCandidateWindowController(
     private var showAfterPositioned = false
     private var showAfterPositionedContentReady = true
     private var preferAboveInputPanel = false
+    private var dockAboveInputPanel = false
     private var inputPanelTop = 0
     private var bottomInsets = 0
 
@@ -52,6 +53,12 @@ class FloatingCandidateWindowController(
 
     fun setPreferAboveInputPanel(preferAboveInputPanel: Boolean) {
         this.preferAboveInputPanel = preferAboveInputPanel
+    }
+
+    fun setDockAboveInputPanel(docked: Boolean) {
+        if (dockAboveInputPanel == docked) return
+        dockAboveInputPanel = docked
+        shouldUpdatePosition = true
     }
 
     fun setBottomInsets(bottomInsets: Int) {
@@ -174,12 +181,14 @@ class FloatingCandidateWindowController(
         }
         val bottomLimit = parentHeight - bottomInsets
         val bottomSpace = bottomLimit - bottom
+        val anchorAbovePanel = dockAboveInputPanel || preferAboveInputPanel
         val translationY = if (!positioned) {
             0f
-        } else if (preferAboveInputPanel && inputPanelTop > 0) {
-            // Handwriting is operated at the bottom of the screen. Its choices belong next to the
-            // tray, not to a remote editor cursor that the user's hand is no longer watching.
-            (inputPanelTop - config.inputPanelGapPx - selfHeight)
+        } else if (anchorAbovePanel) {
+            // Docked T9 cards and handwriting choices belong directly above the input panel,
+            // rather than jumping with remote editor cursor anchors.
+            val anchorBottom = if (inputPanelTop > 0) inputPanelTop.toFloat() else bottomLimit
+            (anchorBottom - config.inputPanelGapPx - selfHeight)
                 .coerceIn(0f, (bottomLimit - selfHeight).coerceAtLeast(0f))
         } else if (
             bottom + selfHeight > bottomLimit &&

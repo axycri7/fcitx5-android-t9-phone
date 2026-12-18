@@ -172,6 +172,10 @@ class T9PinyinChipAdapter(
         private val activeBackgroundPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = theme.genericActiveBackgroundColor
         }
+        private val activeUnderlinePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = T9UiTokens.activeReadingUnderlineColor(theme)
+        }
+        private val underlineHeightPx = (context.resources.displayMetrics.density * 1.5f).coerceAtLeast(2f)
         private val activeRect = RectF()
 
         private var items: List<String> = emptyList()
@@ -241,17 +245,34 @@ class T9PinyinChipAdapter(
             items.forEachIndexed { index, item ->
                 val bounds = itemBounds.getOrNull(index) ?: return@forEachIndexed
                 val active = highlightActive && index == highlightedIndex
+                val trailingMargin = if (index != items.lastIndex) horizontalPaddingPx else 0
                 if (active) {
                     activeRect.set(
                         bounds.startPx.toFloat(),
                         verticalPaddingPx.toFloat(),
-                        bounds.endPx.toFloat() - if (index != items.lastIndex) horizontalPaddingPx else 0,
+                        (bounds.endPx - trailingMargin).toFloat(),
                         (height - verticalPaddingPx).toFloat()
                     )
                     canvas.drawRoundRect(activeRect, cornerRadiusPx, cornerRadiusPx, activeBackgroundPaint)
+                } else if (!highlightActive && index == highlightedIndex) {
+                    val underlineLeft = (bounds.startPx + horizontalPaddingPx).toFloat()
+                    val underlineRight = (bounds.endPx - trailingMargin - horizontalPaddingPx).toFloat()
+                    if (underlineRight > underlineLeft) {
+                        val underlineBottom = (height - verticalPaddingPx).toFloat()
+                        canvas.drawRoundRect(
+                            underlineLeft,
+                            underlineBottom - underlineHeightPx,
+                            underlineRight,
+                            underlineBottom,
+                            underlineHeightPx / 2f,
+                            underlineHeightPx / 2f,
+                            activeUnderlinePaint
+                        )
+                    }
                 }
                 textPaint.color = when {
                     active -> theme.genericActiveForegroundColor
+                    !highlightActive && index == highlightedIndex -> theme.candidateTextColor
                     !highlightActive -> theme.candidateCommentColor
                     else -> theme.candidateTextColor
                 }
