@@ -46,6 +46,7 @@ class T9ShortcutCandidatesUi(
         data class Pagination(val hasPrev: Boolean, val hasNext: Boolean) : Row()
     }
 
+    private var showShortcutLabels = true
     private var data = FcitxEvent.PagedCandidateEvent.Data.Empty
     private var highlightActive = true
     private var layout = T9ShortcutCandidateLayout(
@@ -82,17 +83,19 @@ class T9ShortcutCandidatesUi(
     fun update(
         data: FcitxEvent.PagedCandidateEvent.Data,
         layout: T9ShortcutCandidateLayout,
-        style: T9ShortcutCandidateStyle
+        style: T9ShortcutCandidateStyle,
+        showShortcutLabels: Boolean = true
     ) {
         this.data = data
         this.layout = layout
+        this.showShortcutLabels = showShortcutLabels
         T9ResponsivenessTrace.measure("CandidatesView.updateUi.renderCandidates.shortcutRootBounds") {
             updateRootBounds(layout)
         }
         val rows = T9ResponsivenessTrace.measure("CandidatesView.updateUi.renderCandidates.shortcutRows") {
             rowsFor(data)
         }
-        val nextStructure = renderStructureFor(rows, layout, style)
+        val nextStructure = renderStructureFor(rows, layout, style, showShortcutLabels)
         if (nextStructure == renderStructure && root.childCount >= rows.size) {
             T9ResponsivenessTrace.measure("CandidatesView.updateUi.renderCandidates.shortcutSelection") {
                 renderSelection(rows)
@@ -107,7 +110,7 @@ class T9ShortcutCandidatesUi(
     fun updateSelection(data: FcitxEvent.PagedCandidateEvent.Data): Boolean {
         val rows = rowsFor(data)
         val style = renderStructure?.style ?: return false
-        val structure = renderStructureFor(rows, layout, style)
+        val structure = renderStructureFor(rows, layout, style, showShortcutLabels)
         if (structure != renderStructure || root.childCount < rows.size) return false
         this.data = data
         renderSelection(rows)
@@ -119,7 +122,7 @@ class T9ShortcutCandidatesUi(
         highlightActive = active
         val rows = rowsFor(data)
         val style = renderStructure?.style ?: T9ShortcutCandidateStyle.ADAPTIVE_TAIL
-        val nextStructure = renderStructureFor(rows, layout, style)
+        val nextStructure = renderStructureFor(rows, layout, style, showShortcutLabels)
         if (nextStructure == renderStructure && root.childCount >= rows.size) {
             renderSelection(rows)
             return
@@ -199,9 +202,9 @@ class T9ShortcutCandidatesUi(
                 candidate = row.candidate,
                 active = row.active,
                 inactiveRow = row.inactiveRow,
-                t9InputModeEnabled = true,
-                shortcutLabel = row.shortcutLabel,
-                shortcutMaxWidthPx = layout.maxCandidateWidthPx
+                t9InputModeEnabled = showShortcutLabels,
+                shortcutLabel = row.shortcutLabel.takeIf { showShortcutLabels },
+                shortcutMaxWidthPx = layout.maxCandidateWidthPx.takeIf { showShortcutLabels && it > 0 }
             )
         }
         renderRows = rows
@@ -221,10 +224,10 @@ class T9ShortcutCandidatesUi(
                 row.candidate,
                 active = row.active,
                 inactiveRow = row.inactiveRow,
-                t9InputModeEnabled = true,
-                shortcutLabel = row.shortcutLabel,
-                shortcutMaxWidthPx = layout.maxCandidateWidthPx,
-                shortcutUsesNaturalTailWidth = usesNaturalTailWidth
+                t9InputModeEnabled = showShortcutLabels,
+                shortcutLabel = row.shortcutLabel.takeIf { showShortcutLabels },
+                shortcutMaxWidthPx = layout.maxCandidateWidthPx.takeIf { showShortcutLabels && it > 0 },
+                shortcutUsesNaturalTailWidth = showShortcutLabels && usesNaturalTailWidth
             )
             root.setOnClickListener {
                 onCandidateClick.invoke(row.position)
@@ -299,6 +302,7 @@ class T9ShortcutCandidatesUi(
     private data class RenderStructure(
         val layout: T9ShortcutCandidateLayout,
         val style: T9ShortcutCandidateStyle,
+        val showShortcutLabels: Boolean,
         val rows: List<RowStructure>
     )
 
@@ -315,11 +319,13 @@ class T9ShortcutCandidatesUi(
     private fun renderStructureFor(
         rows: List<Row>,
         layout: T9ShortcutCandidateLayout,
-        style: T9ShortcutCandidateStyle
+        style: T9ShortcutCandidateStyle,
+        showShortcutLabels: Boolean
     ): RenderStructure =
         RenderStructure(
             layout = layout,
             style = style,
+            showShortcutLabels = showShortcutLabels,
             rows = rows.map { row ->
                 when (row) {
                     is Row.Candidate -> RowStructure.Candidate(

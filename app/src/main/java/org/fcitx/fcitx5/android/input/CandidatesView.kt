@@ -31,7 +31,6 @@ import org.fcitx.fcitx5.android.daemon.launchOnReady
 import org.fcitx.fcitx5.android.data.prefs.AppPrefs
 import org.fcitx.fcitx5.android.data.theme.Theme
 import org.fcitx.fcitx5.android.input.candidates.floating.FloatingCandidatesOrientation
-import org.fcitx.fcitx5.android.input.candidates.floating.PagedCandidatesUi
 import org.fcitx.fcitx5.android.input.candidates.floating.T9CandidateAnchorMode
 import org.fcitx.fcitx5.android.input.candidates.floating.T9ShortcutCandidatesUi
 import org.fcitx.fcitx5.android.input.preedit.PreeditUi
@@ -332,27 +331,6 @@ class CandidatesView(
     private val chineseT9EngineOperation = ChineseT9EngineOperation(
         submit = { block -> service.postFcitxJob(block) }
     )
-    private val candidatesUi = PagedCandidatesUi(
-        ctx, theme, setupTextViewCandidates,
-        showPaginationArrows,
-        dp(windowRadius),
-        dp(candidateItemSpacing),
-        onCandidateClick = { shownIndex ->
-            service.moveT9CandidateFocus(T9CandidateFocus.BOTTOM)
-            updateT9FocusIndicator()
-            commitT9HanziShortcut(shownIndex)
-        },
-        onPrevPage = {
-            if (!offsetT9BottomCandidatePage(-1)) {
-                fcitx.launchOnReady { it.offsetCandidatePage(-1) }
-            }
-        },
-        onNextPage = {
-            if (!offsetT9BottomCandidatePage(1)) {
-                fcitx.launchOnReady { it.offsetCandidatePage(1) }
-            }
-        }
-    )
     private val t9ShortcutCandidatesUi = T9ShortcutCandidatesUi(
         ctx, theme, setupTextViewCandidates,
         showPaginationArrows,
@@ -512,10 +490,6 @@ class CandidatesView(
     private val candidateRowWrapper = FrameLayout(ctx).apply {
         clipChildren = false
         clipToPadding = false
-        addView(candidatesUi.root, FrameLayout.LayoutParams(
-            FrameLayout.LayoutParams.WRAP_CONTENT,
-            FrameLayout.LayoutParams.WRAP_CONTENT
-        ))
         addView(t9ShortcutCandidatesUi.root, FrameLayout.LayoutParams(
             FrameLayout.LayoutParams.WRAP_CONTENT,
             FrameLayout.LayoutParams.WRAP_CONTENT
@@ -541,7 +515,6 @@ class CandidatesView(
     private val t9CandidateSurfaceAdapter: T9CandidateSurfaceAndroidAdapter = T9CandidateSurfaceAndroidAdapter(
         preeditUi = preeditUi,
         pinyinRowAdapter = t9PinyinRowAdapter,
-        candidatesUi = candidatesUi,
         shortcutCandidatesUi = t9ShortcutCandidatesUi,
         candidateStatusView = candidateStatusView,
         candidateStatusText = { status ->

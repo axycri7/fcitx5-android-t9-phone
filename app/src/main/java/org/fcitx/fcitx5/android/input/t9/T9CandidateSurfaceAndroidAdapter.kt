@@ -9,14 +9,12 @@ import android.view.View
 import android.widget.TextView
 import org.fcitx.fcitx5.android.core.FcitxEvent
 import org.fcitx.fcitx5.android.input.candidates.floating.FloatingCandidatesOrientation
-import org.fcitx.fcitx5.android.input.candidates.floating.PagedCandidatesUi
 import org.fcitx.fcitx5.android.input.candidates.floating.T9ShortcutCandidatesUi
 import org.fcitx.fcitx5.android.input.preedit.PreeditUi
 
 class T9CandidateSurfaceAndroidAdapter(
     private val preeditUi: PreeditUi,
     private val pinyinRowAdapter: T9PinyinRowAndroidAdapter,
-    private val candidatesUi: PagedCandidatesUi,
     private val shortcutCandidatesUi: T9ShortcutCandidatesUi,
     private val candidateStatusView: TextView,
     private val candidateStatusText: (T9CandidateStatus) -> CharSequence,
@@ -68,17 +66,11 @@ class T9CandidateSurfaceAndroidAdapter(
     ) {
         T9ResponsivenessTrace.measure("CandidatesView.updateUi.renderCandidates.visibility") {
             if (candidateStatus != null) {
-                candidatesUi.root.visibility = View.GONE
                 shortcutCandidatesUi.root.visibility = View.GONE
                 candidateStatusView.text = candidateStatusText(candidateStatus)
                 candidateStatusView.visibility = View.VISIBLE
-            } else if (showShortcutLabels) {
-                candidatesUi.root.visibility = View.GONE
-                shortcutCandidatesUi.root.visibility = View.VISIBLE
-                candidateStatusView.visibility = View.GONE
             } else {
-                shortcutCandidatesUi.root.visibility = View.GONE
-                candidatesUi.root.visibility = View.VISIBLE
+                shortcutCandidatesUi.root.visibility = View.VISIBLE
                 candidateStatusView.visibility = View.GONE
             }
         }
@@ -96,23 +88,21 @@ class T9CandidateSurfaceAndroidAdapter(
             )
             return
         }
-        if (showShortcutLabels) {
-            T9ResponsivenessTrace.measure("CandidatesView.updateUi.renderCandidates.shortcutLayout") {
-                shortcutCandidateLayout.invoke(candidates)
-            }.let { layout ->
-                T9ResponsivenessTrace.measure("CandidatesView.updateUi.renderCandidates.shortcutUpdate") {
-                    shortcutCandidatesUi.update(candidates, layout, shortcutStyle)
-                }
-                onShortcutCandidateMeasured(
-                    activeGenerationId,
-                    shortcutCandidatesUi.measuredToolbarWidthPx
+        T9ResponsivenessTrace.measure("CandidatesView.updateUi.renderCandidates.shortcutLayout") {
+            shortcutCandidateLayout.invoke(candidates)
+        }.let { layout ->
+            T9ResponsivenessTrace.measure("CandidatesView.updateUi.renderCandidates.shortcutUpdate") {
+                shortcutCandidatesUi.update(
+                    data = candidates,
+                    layout = layout,
+                    style = shortcutStyle,
+                    showShortcutLabels = showShortcutLabels
                 )
             }
-            return
-        }
-        onShortcutCandidateMeasured(activeGenerationId, null)
-        T9ResponsivenessTrace.measure("CandidatesView.updateUi.renderCandidates.pagedUpdate") {
-            candidatesUi.update(candidates, orientation)
+            onShortcutCandidateMeasured(
+                activeGenerationId,
+                shortcutCandidatesUi.measuredToolbarWidthPx.takeIf { showShortcutLabels }
+            )
         }
     }
 
@@ -139,7 +129,6 @@ class T9CandidateSurfaceAndroidAdapter(
     override fun renderFocus(focus: T9CandidateFocus) {
         val topFocused = focus == T9CandidateFocus.TOP
         pinyinRowAdapter.renderFocus(focus, lastRenderedFocus)
-        candidatesUi.setHighlightActive(!topFocused)
         shortcutCandidatesUi.setHighlightActive(!topFocused)
         onFocusChanged(focus)
         lastRenderedFocus = focus
@@ -170,7 +159,12 @@ class T9CandidateSurfaceAndroidAdapter(
         onPreeditVisibilityChanged(View.GONE)
         pinyinRowAdapter.clear()
         resetFocus()
-        candidatesUi.update(emptyPaged, orientation)
+        shortcutCandidatesUi.update(
+            data = emptyPaged,
+            layout = T9ShortcutCandidateLayout(0, 0, 0, 0),
+            style = T9ShortcutCandidateStyle.ADAPTIVE_TAIL,
+            showShortcutLabels = false
+        )
         shortcutCandidatesUi.root.visibility = View.GONE
         candidateStatusView.visibility = View.GONE
     }
