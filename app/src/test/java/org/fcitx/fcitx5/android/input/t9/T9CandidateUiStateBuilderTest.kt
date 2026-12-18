@@ -140,6 +140,19 @@ class T9CandidateUiStateBuilderTest {
     }
 
     @Test
+    fun otherSurfacePunctuationShowsSelectedPreviewInTopBubble() {
+        val result = T9CandidateUiStateBuilder(FakePipeline()).build(input(
+            chineseActive = false,
+            smartEnglishActive = false,
+            pendingPunctuationPaged = pagedWithCursor(0, ".", ",")
+        ))
+
+        assertNotNull(result)
+        assertEquals(".", result!!.renderState.panel.preedit.toString())
+        assertEquals(true, result.renderState.showShortcutLabels)
+    }
+
+    @Test
     fun visibleChineseLoadingStateDefersRenderUntilEngineCandidatesArrive() {
         val loadingState = ChineseT9CandidateLoadingState().apply {
             startIfNeeded(

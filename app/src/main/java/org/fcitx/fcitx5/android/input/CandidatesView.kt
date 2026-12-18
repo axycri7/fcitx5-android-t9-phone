@@ -1072,11 +1072,7 @@ class CandidatesView(
                 chineseEnglishCandidatesEnabled =
                     service.isChineseEnglishCandidatesEnabled(),
                 chinesePredictionPhase = chinesePredictionPhase,
-                pendingPunctuationRawPaged = if (chineseT9Active || smartEnglishActive) {
-                    service.getPendingT9PunctuationPaged()
-                } else {
-                    null
-                },
+                pendingPunctuationRawPaged = service.getPendingT9PunctuationPaged(),
                 currentFocus = service.getT9CandidateFocus(),
                 chineseEngineStatus = if (chineseT9Active) {
                     service.getChineseT9EngineStatus()

@@ -132,12 +132,8 @@ class LabeledCandidateItemUi(
             root.minimumWidth = minimumWidth
         }
         candidateText.includeFontPadding = true
-        // T9 shortcut chips use real child views instead of newline spans. RecyclerView/Flexbox
-        // sometimes reuses and measures candidates before the final draw pass; keeping text and
-        // shortcut labels as separate measured children prevents page-flip-only clipping. The
-        // main candidate line keeps font padding because the bundled UI font can draw tall Latin
-        // glyphs above TextView's tight bounds, which was visible in Rime's English candidates.
-        shortcutText.visibility = if (usesShortcutLabel) View.VISIBLE else View.GONE
+        // Keep shortcut number labels hidden below candidates in the docked T9 bar.
+        shortcutText.visibility = View.GONE
         updateSelection(
             candidate = candidate,
             active = active,
@@ -174,12 +170,7 @@ class LabeledCandidateItemUi(
                 candidateText.text = candidate.text
                 renderedTextKey = candidate.text
             }
-            shortcutText.setTextColor(if (active) theme.genericActiveForegroundColor else theme.candidateCommentColor)
-            shortcutText.alpha = if (active) 0.95f else 0.7f
-            if (!TextUtils.equals(shortcutText.text, shortcutLabel)) {
-                shortcutText.text = shortcutLabel
-            }
-            shortcutText.visibility = View.VISIBLE
+            shortcutText.visibility = View.GONE
         } else {
             val key = SpannedTextKey(candidate.label, candidate.text, candidate.comment, labelFg, fg, altFg)
             if (renderedTextKey != key) {
@@ -242,21 +233,19 @@ class LabeledCandidateItemUi(
     }
 
     private fun applyShortcutLineMetrics(usesShortcutLabel: Boolean) {
-        val candidateHeight = if (usesShortcutLabel) {
-            (candidateText.textSize * SHORTCUT_CANDIDATE_LINE_HEIGHT_EM).roundToInt()
-        } else {
-            LinearLayout.LayoutParams.WRAP_CONTENT
-        }
-        val shortcutHeight = if (usesShortcutLabel) {
-            (candidateText.textSize * SHORTCUT_LABEL_LINE_HEIGHT_EM).roundToInt()
-        } else {
-            LinearLayout.LayoutParams.WRAP_CONTENT
-        }
-        // Product decision: custom UI fonts may fall back per glyph, changing TextView metrics.
-        // T9 number labels must stay on one visual baseline, so the two shortcut rows use fixed
-        // line boxes while the parent still allows tall fallback glyphs to draw outside.
+        val candidateHeight = LinearLayout.LayoutParams.WRAP_CONTENT
+        val shortcutHeight = LinearLayout.LayoutParams.WRAP_CONTENT
         updateChildHeight(candidateText, candidateHeight)
         updateChildHeight(shortcutText, shortcutHeight)
+        val verticalPad = if (usesShortcutLabel) {
+            (ctx.resources.displayMetrics.density * 4f).roundToInt().coerceAtLeast(1)
+        } else {
+            itemPaddingTop
+        }
+        val bottomPad = if (usesShortcutLabel) verticalPad else itemPaddingBottom
+        if (root.paddingTop != verticalPad || root.paddingBottom != bottomPad) {
+            root.setPadding(itemPaddingLeft, verticalPad, itemPaddingRight, bottomPad)
+        }
     }
 
     private fun updateChildHeight(view: TextView, height: Int) {

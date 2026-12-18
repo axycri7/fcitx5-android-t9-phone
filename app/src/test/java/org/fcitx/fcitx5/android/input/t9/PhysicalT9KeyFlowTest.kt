@@ -79,64 +79,43 @@ class PhysicalT9KeyFlowTest {
     }
 
     @Test
-    fun smartEnglishPoundCommitsCandidateWithoutPredictionThenReturns() {
+    fun smartEnglishPoundCyclesCase() {
         val flow = PhysicalT9KeyFlow()
         val composing = state(hasSmartEnglishDigits = true, hasSmartEnglishCandidates = true)
         flow.handle(input(KeyEvent.KEYCODE_POUND, KeyEvent.ACTION_DOWN), composing)
 
         val up = flow.handle(input(KeyEvent.KEYCODE_POUND, KeyEvent.ACTION_UP), composing)
 
-        assertEquals(
-            listOf(
-                PhysicalT9KeyFlow.Command.CommitSmartEnglishCandidate(
-                    appendSpace = false,
-                    continuePrediction = false
-                ),
-                PhysicalT9KeyFlow.Command.HandleReturnKey
-            ),
-            up?.commands
-        )
+        assertEquals(listOf(PhysicalT9KeyFlow.Command.CycleEnglishCase), up?.commands)
     }
 
     @Test
-    fun smartEnglishPoundWithoutCandidateClearsPredictionContextAndReturns() {
+    fun smartEnglishIdlePoundCyclesCase() {
         val flow = PhysicalT9KeyFlow()
         flow.handle(input(KeyEvent.KEYCODE_POUND, KeyEvent.ACTION_DOWN), state())
 
         val up = flow.handle(input(KeyEvent.KEYCODE_POUND, KeyEvent.ACTION_UP), state())
 
-        assertEquals(
-            listOf(
-                PhysicalT9KeyFlow.Command.ResetSmartEnglishT9,
-                PhysicalT9KeyFlow.Command.HandleReturnKey
-            ),
-            up?.commands
-        )
+        assertEquals(listOf(PhysicalT9KeyFlow.Command.CycleEnglishCase), up?.commands)
     }
 
     @Test
-    fun smartEnglishPredictionBoundariesDismissWithoutAcceptingSuggestedText() {
+    fun smartEnglishPredictionStarDismissesWithoutAcceptingSuggestedText() {
         for (hasVisiblePrediction in listOf(false, true)) {
-            for (keyCode in listOf(KeyEvent.KEYCODE_STAR, KeyEvent.KEYCODE_POUND)) {
-                val flow = PhysicalT9KeyFlow()
-                val prediction = state(hasSmartEnglishCandidates = hasVisiblePrediction)
-                flow.handle(input(keyCode, KeyEvent.ACTION_DOWN), prediction)
+            val flow = PhysicalT9KeyFlow()
+            val prediction = state(hasSmartEnglishCandidates = hasVisiblePrediction)
+            flow.handle(input(KeyEvent.KEYCODE_STAR, KeyEvent.ACTION_DOWN), prediction)
 
-                val up = flow.handle(input(keyCode, KeyEvent.ACTION_UP), prediction)
+            val up = flow.handle(input(KeyEvent.KEYCODE_STAR, KeyEvent.ACTION_UP), prediction)
 
-                assertEquals(
-                    "key=$keyCode, visible=$hasVisiblePrediction",
-                    listOf(
-                        PhysicalT9KeyFlow.Command.ResetSmartEnglishT9,
-                        if (keyCode == KeyEvent.KEYCODE_STAR) {
-                            PhysicalT9KeyFlow.Command.ShowEnglishPunctuationCandidates
-                        } else {
-                            PhysicalT9KeyFlow.Command.HandleReturnKey
-                        }
-                    ),
-                    up?.commands
-                )
-            }
+            assertEquals(
+                "visible=$hasVisiblePrediction",
+                listOf(
+                    PhysicalT9KeyFlow.Command.ResetSmartEnglishT9,
+                    PhysicalT9KeyFlow.Command.ShowEnglishPunctuationCandidates
+                ),
+                up?.commands
+            )
         }
     }
 
@@ -1508,13 +1487,45 @@ class PhysicalT9KeyFlowTest {
     }
 
     @Test
-    fun simpleEnglishPoundCommitsPendingTextOrReturns() {
+    fun simpleEnglishPoundCyclesCase() {
         val flow = PhysicalT9KeyFlow()
         flow.handle(input(KeyEvent.KEYCODE_POUND, KeyEvent.ACTION_DOWN), state(isSmartEnglishActive = false))
 
         val up = flow.handle(input(KeyEvent.KEYCODE_POUND, KeyEvent.ACTION_UP), state(isSmartEnglishActive = false))
 
-        assertEquals(listOf(PhysicalT9KeyFlow.Command.CommitEnglishPendingOrReturn), up?.commands)
+        assertEquals(listOf(PhysicalT9KeyFlow.Command.CycleEnglishCase), up?.commands)
+    }
+
+    @Test
+    fun simpleEnglishPendingPunctuationUsesSelectionMode() {
+        val flow = PhysicalT9KeyFlow()
+        val pending = state(isSmartEnglishActive = false, hasPendingPunctuation = true)
+
+        val right = flow.handle(input(KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.ACTION_DOWN), pending)
+        val ok = flow.handle(input(KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.ACTION_DOWN), pending)
+        val del = flow.handle(input(KeyEvent.KEYCODE_DEL, KeyEvent.ACTION_DOWN), pending)
+
+        assertEquals(
+            listOf(
+                PhysicalT9KeyFlow.Command.MoveBottomCandidate(
+                    delta = 1,
+                    fallbackSmartEnglishDelta = null
+                )
+            ),
+            right?.commands
+        )
+        assertEquals(
+            listOf(
+                PhysicalT9KeyFlow.Command.CommitBottomCandidate(
+                    PhysicalT9KeyFlow.BottomCandidateFallback.PENDING_PUNCTUATION
+                )
+            ),
+            ok?.commands
+        )
+        assertEquals(
+            listOf(PhysicalT9KeyFlow.Command.SmartEnglishDelete(hasPendingPunctuation = true)),
+            del?.commands
+        )
     }
 
     @Test
@@ -1671,7 +1682,7 @@ class PhysicalT9KeyFlowTest {
     }
 
     @Test
-    fun numberStarShortAndLongPressStayInFlow() {
+    fun numberStarShortOpensPunctuationAndLongPressShowsOperators() {
         val shortFlow = PhysicalT9KeyFlow()
         shortFlow.handle(
             input(KeyEvent.KEYCODE_STAR, KeyEvent.ACTION_DOWN),
@@ -1697,11 +1708,48 @@ class PhysicalT9KeyFlowTest {
         )
 
         assertEquals(
-            listOf(PhysicalT9KeyFlow.Command.CommitLiteralStar),
+            listOf(PhysicalT9KeyFlow.Command.ShowEnglishPunctuationCandidates),
             shortUp?.commands
         )
         assertEquals(listOf(PhysicalT9KeyFlow.Command.ShowNumberOperatorHintPanel), repeat?.commands)
         assertEquals(emptyList<PhysicalT9KeyFlow.Command>(), longUp?.commands)
+    }
+
+    @Test
+    fun numberPendingPunctuationNavigatesTogglesAndCommits() {
+        val flow = PhysicalT9KeyFlow()
+        val pending = state(mode = PhysicalT9KeyHandler.Mode.NUMBER, hasPendingPunctuation = true)
+
+        val right = flow.handle(input(KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.ACTION_DOWN), pending)
+        val ok = flow.handle(input(KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.ACTION_DOWN), pending)
+        val del = flow.handle(input(KeyEvent.KEYCODE_DEL, KeyEvent.ACTION_DOWN), pending)
+
+        flow.handle(input(KeyEvent.KEYCODE_STAR, KeyEvent.ACTION_DOWN), pending)
+        val starUp = flow.handle(input(KeyEvent.KEYCODE_STAR, KeyEvent.ACTION_UP), pending)
+
+        flow.handle(input(KeyEvent.KEYCODE_0, KeyEvent.ACTION_DOWN), pending)
+        val zeroUp = flow.handle(input(KeyEvent.KEYCODE_0, KeyEvent.ACTION_UP), pending)
+
+        assertEquals(
+            listOf(
+                PhysicalT9KeyFlow.Command.MoveBottomCandidate(
+                    delta = 1,
+                    fallbackSmartEnglishDelta = null
+                )
+            ),
+            right?.commands
+        )
+        assertEquals(
+            listOf(
+                PhysicalT9KeyFlow.Command.CommitBottomCandidate(
+                    PhysicalT9KeyFlow.BottomCandidateFallback.PENDING_PUNCTUATION
+                )
+            ),
+            ok?.commands
+        )
+        assertEquals(listOf(PhysicalT9KeyFlow.Command.CancelPendingPunctuation), del?.commands)
+        assertEquals(listOf(PhysicalT9KeyFlow.Command.TogglePendingPunctuationSet), starUp?.commands)
+        assertEquals(listOf(PhysicalT9KeyFlow.Command.CommitPendingPunctuation), zeroUp?.commands)
     }
 
     @Test

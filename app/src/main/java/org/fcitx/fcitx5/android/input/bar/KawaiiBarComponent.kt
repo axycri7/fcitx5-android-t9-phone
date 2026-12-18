@@ -101,6 +101,11 @@ class KawaiiBarComponent : UniqueViewComponent<KawaiiBarComponent, FrameLayout>(
     private var isKeyboardWindowAttached: Boolean = true
     private var isVoiceInputAllowedForEditor: Boolean = true
 
+    var onTransientIdleStateChanged: (() -> Unit)? = null
+
+    fun hasTransientIdleContent(): Boolean =
+        idleUi.currentState != IdleUi.State.Toolbar
+
     private enum class NumberRowState { Auto, ForceShow, ForceHide }
 
     private var numberRowState = NumberRowState.Auto
@@ -127,6 +132,7 @@ class KawaiiBarComponent : UniqueViewComponent<KawaiiBarComponent, FrameLayout>(
         }
         if (newState == idleUi.currentState) return
         idleUi.updateState(newState, fromUser)
+        onTransientIdleStateChanged?.invoke()
     }
 
     private val hideKeyboardCallback = View.OnClickListener {

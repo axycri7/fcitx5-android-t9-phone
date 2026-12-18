@@ -322,6 +322,7 @@ class InputView(
 
         // Sync T9 mode to space bar when user switches via # long press or language key
         service.onT9ModeChanged = { broadcaster.onT9ModeUpdate(it) }
+        kawaiiBar.onTransientIdleStateChanged = { updateKeyboardSize() }
 
         // restore punctuation mapping in case of InputView recreation
         fcitx.launchOnReady {
@@ -447,13 +448,20 @@ class InputView(
     private fun updateKeyboardSize() {
         if (windowManager.view.layoutParams == null) return
         val compactDock = isCompactT9DockActive
+        val hideIdleChrome = compactDock && !kawaiiBar.hasTransientIdleContent()
         kawaiiBar.setCompactT9DockActive(compactDock)
-        if (compactDock) {
+        if (hideIdleChrome) {
+            keyboardView.visibility = GONE
             windowManager.view.visibility = GONE
         } else {
-            windowManager.view.visibility = VISIBLE
-            windowManager.view.updateLayoutParams {
-                height = keyboardHeightPx
+            keyboardView.visibility = VISIBLE
+            if (compactDock) {
+                windowManager.view.visibility = GONE
+            } else {
+                windowManager.view.visibility = VISIBLE
+                windowManager.view.updateLayoutParams {
+                    height = keyboardHeightPx
+                }
             }
         }
         bottomPaddingSpace.updateLayoutParams {
@@ -491,7 +499,7 @@ class InputView(
         preedit.ui.root.setPadding(sidePadding, 0, sidePadding, 0)
         kawaiiBar.view.setPadding(sidePadding, 0, sidePadding, 0)
         passwordInputPreview.setPadding(sidePadding + dp(8), 0, sidePadding + dp(8), dp(6))
-        keyboardView.post {
+        post {
             service.requestImeInsetsRefresh()
         }
     }

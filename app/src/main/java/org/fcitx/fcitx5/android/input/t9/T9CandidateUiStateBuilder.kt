@@ -164,11 +164,7 @@ class T9CandidateUiStateBuilder(
             } else {
                 unfilteredChineseCustomPaged
             }
-            val pendingPunctuationPaged = if (chineseSurface || smartEnglishSurface) {
-                input.pendingPunctuationRawPaged
-            } else {
-                null
-            }
+            val pendingPunctuationPaged = input.pendingPunctuationRawPaged
             val pendingPunctuationBudgetedPaged = T9ResponsivenessTrace.measure(
                 "CandidatesView.updateUi.punctuationPage"
             ) {
@@ -314,7 +310,8 @@ class T9CandidateUiStateBuilder(
                     }
                     T9CandidateSourceControlPlanner.Surface.OTHER -> {
                         clearChinesePresentationState()
-                        null
+                        pendingPunctuationText(presentationPlan, effectivePaged)
+                            ?.let(::pendingPunctuationPresentationState)
                     }
                 }
             }

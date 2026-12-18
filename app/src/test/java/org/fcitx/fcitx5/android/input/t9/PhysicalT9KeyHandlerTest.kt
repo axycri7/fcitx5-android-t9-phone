@@ -243,7 +243,7 @@ class PhysicalT9KeyHandlerTest {
     }
 
     @Test
-    fun smartEnglishPoundShortPressDismissesPredictionThenReturns() {
+    fun smartEnglishPoundShortPressCyclesCaseWithoutDismissingPrediction() {
         val host = FakeHost(
             mode = PhysicalT9KeyHandler.Mode.ENGLISH,
             isSmartEnglishActive = true,
@@ -255,10 +255,9 @@ class PhysicalT9KeyHandlerTest {
         assertTrue(handler.handleKeyDown(keyInput(KeyEvent.KEYCODE_POUND, KeyEvent.ACTION_DOWN)).handled)
         assertTrue(handler.handleKeyUp(keyInput(KeyEvent.KEYCODE_POUND, KeyEvent.ACTION_UP)).handled)
 
-        assertEquals(1, host.resetSmartEnglishCount)
-        assertEquals(1, host.handleReturnCount)
-        assertEquals(emptyList<Boolean>(), host.commitSmartEnglishCandidateAppendSpace)
-        assertEquals(emptyList<Boolean>(), host.commitSmartEnglishCandidateContinuePrediction)
+        assertEquals(1, host.cycleEnglishCaseCount)
+        assertEquals(0, host.resetSmartEnglishCount)
+        assertEquals(0, host.handleReturnCount)
         assertEquals(emptyList<String>(), host.committedTexts)
     }
 
@@ -282,7 +281,7 @@ class PhysicalT9KeyHandlerTest {
     }
 
     @Test
-    fun smartEnglishPoundShortPressCommitsTypedCandidateWithoutSpaceThenReturns() {
+    fun smartEnglishPoundShortPressCyclesCaseWhileTypedCandidatesStayUntouched() {
         val host = FakeHost(
             mode = PhysicalT9KeyHandler.Mode.ENGLISH,
             isSmartEnglishActive = true,
@@ -294,10 +293,10 @@ class PhysicalT9KeyHandlerTest {
         assertTrue(handler.handleKeyDown(keyInput(KeyEvent.KEYCODE_POUND, KeyEvent.ACTION_DOWN)).handled)
         assertTrue(handler.handleKeyUp(keyInput(KeyEvent.KEYCODE_POUND, KeyEvent.ACTION_UP)).handled)
 
+        assertEquals(1, host.cycleEnglishCaseCount)
         assertEquals(0, host.resetSmartEnglishCount)
-        assertEquals(1, host.handleReturnCount)
-        assertEquals(listOf(false), host.commitSmartEnglishCandidateAppendSpace)
-        assertEquals(listOf(false), host.commitSmartEnglishCandidateContinuePrediction)
+        assertEquals(0, host.handleReturnCount)
+        assertEquals(0, host.commitSmartEnglishCandidateCount)
     }
 
     @Test
@@ -742,8 +741,10 @@ class PhysicalT9KeyHandlerTest {
         )
         longHandler.handleKeyUp(keyInput(KeyEvent.KEYCODE_STAR, KeyEvent.ACTION_UP))
 
-        assertEquals(1, shortHost.commitLiteralStarCount)
+        assertEquals(1, shortHost.showEnglishPunctuationCount)
+        assertEquals(0, shortHost.commitLiteralStarCount)
         assertEquals(0, shortHost.showNumberOperatorHintPanelCount)
+        assertEquals(0, longHost.showEnglishPunctuationCount)
         assertEquals(0, longHost.commitLiteralStarCount)
         assertEquals(1, longHost.showNumberOperatorHintPanelCount)
     }

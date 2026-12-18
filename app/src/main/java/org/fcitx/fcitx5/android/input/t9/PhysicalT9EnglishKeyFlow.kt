@@ -352,6 +352,20 @@ internal class PhysicalT9EnglishKeyFlow(
         input: PhysicalT9KeyHandler.KeyInput,
         state: State
     ): Decision? {
+        if (state.hasPendingPunctuation) {
+            if (input.action == KeyEvent.ACTION_DOWN && PhysicalT9KeyPolicy.isDeleteKey(input.keyCode)) {
+                return Decision(
+                    handled = true,
+                    commands = listOf(Command.SmartEnglishDelete(hasPendingPunctuation = true)),
+                    consumedKeyUp = input.keyCode
+                )
+            }
+            return PhysicalT9SelectionMode.handle(
+                input = input,
+                state = state,
+                surface = PhysicalT9SelectionMode.Surface.PENDING_PUNCTUATION
+            )
+        }
         val focusKey = PhysicalT9KeyPolicy.focusKey(input.keyCode)
         if (!state.isSmartEnglishActive && focusKey == PhysicalT9KeyPolicy.FocusKey.OK) {
             return handleEnglishOk(input, state)
@@ -359,10 +373,10 @@ internal class PhysicalT9EnglishKeyFlow(
         if (input.action != KeyEvent.ACTION_DOWN) return null
         if (PhysicalT9KeyPolicy.isDeleteKey(input.keyCode)) {
             return when {
-                state.hasSmartEnglishCandidates || state.hasPendingPunctuation ->
+                state.hasSmartEnglishCandidates ->
                     Decision(
                         handled = true,
-                        commands = listOf(Command.SmartEnglishDelete(state.hasPendingPunctuation)),
+                        commands = listOf(Command.SmartEnglishDelete(hasPendingPunctuation = false)),
                         consumedKeyUp = input.keyCode
                     )
                 state.hasMultiTapPendingChar ->
@@ -373,9 +387,7 @@ internal class PhysicalT9EnglishKeyFlow(
                 else -> null
             }
         }
-        if (!state.isSmartEnglishActive ||
-            (!state.hasSmartEnglishCandidates && !state.hasPendingPunctuation)
-        ) {
+        if (!state.isSmartEnglishActive || !state.hasSmartEnglishCandidates) {
             return null
         }
         return PhysicalT9SelectionMode.handle(
@@ -415,10 +427,7 @@ internal class PhysicalT9EnglishKeyFlow(
                     handled = true,
                     commands = when {
                         state.hasPendingPunctuation -> listOf(Command.CommitPendingPunctuation)
-                        else -> listOf(
-                            finishSmartEnglishForBoundary(state),
-                            Command.HandleReturnKey
-                        )
+                        else -> listOf(Command.CycleEnglishCase)
                     }
                 )
             }
@@ -461,7 +470,7 @@ internal class PhysicalT9EnglishKeyFlow(
                     commands = if (state.hasPendingPunctuation) {
                         listOf(Command.CommitPendingPunctuation)
                     } else {
-                        listOf(Command.CommitEnglishPendingOrReturn)
+                        listOf(Command.CycleEnglishCase)
                     }
                 )
             }

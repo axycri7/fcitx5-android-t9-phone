@@ -19,6 +19,21 @@ internal class PhysicalT9NumberKeyFlow(
             input.keyCode == KeyEvent.KEYCODE_POUND -> handleNumberPound(input, state)
             digit != null -> handleNumberDigit(input, state, digit)
             input.keyCode == KeyEvent.KEYCODE_STAR -> handleNumberStar(input, state)
+            state.hasPendingPunctuation &&
+                input.action == KeyEvent.ACTION_DOWN &&
+                PhysicalT9KeyPolicy.isDeleteKey(input.keyCode) ->
+                PhysicalT9KeyFlow.Decision(
+                    handled = true,
+                    commands = listOf(PhysicalT9KeyFlow.Command.CancelPendingPunctuation),
+                    consumedKeyUp = input.keyCode
+                )
+            state.hasPendingPunctuation &&
+                (PhysicalT9KeyPolicy.focusKey(input.keyCode) != null || input.keyCode == KeyEvent.KEYCODE_SPACE) ->
+                PhysicalT9SelectionMode.handle(
+                    input = input,
+                    state = state,
+                    surface = PhysicalT9SelectionMode.Surface.PENDING_PUNCTUATION
+                )
             else -> null
         }
     }
@@ -35,7 +50,12 @@ internal class PhysicalT9NumberKeyFlow(
                 session.poundLongPressTriggered = true
                 PhysicalT9KeyFlow.Decision(
                     handled = true,
-                    commands = listOf(PhysicalT9KeyFlow.Command.SwitchToNextMode)
+                    commands = buildList {
+                        if (state.hasPendingPunctuation) {
+                            add(PhysicalT9KeyFlow.Command.CommitPendingPunctuation)
+                        }
+                        add(PhysicalT9KeyFlow.Command.SwitchToNextMode)
+                    }
                 )
             } else {
                 PhysicalT9KeyFlow.Decision(handled = true)
@@ -48,7 +68,11 @@ internal class PhysicalT9NumberKeyFlow(
             } else {
                 PhysicalT9KeyFlow.Decision(
                     handled = true,
-                    commands = listOf(PhysicalT9KeyFlow.Command.CommitEnglishPendingOrReturn)
+                    commands = if (state.hasPendingPunctuation) {
+                        listOf(PhysicalT9KeyFlow.Command.CommitPendingPunctuation)
+                    } else {
+                        listOf(PhysicalT9KeyFlow.Command.CommitEnglishPendingOrReturn)
+                    }
                 )
             }
         }
@@ -68,12 +92,21 @@ internal class PhysicalT9NumberKeyFlow(
                 session.setDigitLongPressFlag(input.keyCode, true)
                 PhysicalT9KeyFlow.Decision(
                     handled = true,
-                    commands = listOf(
-                        PhysicalT9KeyFlow.Command.CommitNumberOperatorForKey(
-                            keyCode = input.keyCode,
-                            fallbackDigit = digit
+                    commands = if (state.hasPendingPunctuation) {
+                        listOf(
+                            PhysicalT9KeyFlow.Command.CommitPendingPunctuationShortcutOrText(
+                                keyCode = input.keyCode,
+                                text = digit.toString()
+                            )
                         )
-                    )
+                    } else {
+                        listOf(
+                            PhysicalT9KeyFlow.Command.CommitNumberOperatorForKey(
+                                keyCode = input.keyCode,
+                                fallbackDigit = digit
+                            )
+                        )
+                    }
                 )
             } else {
                 PhysicalT9KeyFlow.Decision(handled = true)
@@ -84,10 +117,16 @@ internal class PhysicalT9NumberKeyFlow(
             session.setDigitLongPressFlag(input.keyCode, false)
             PhysicalT9KeyFlow.Decision(
                 handled = true,
-                commands = if (wasLongPress) {
-                    emptyList()
-                } else {
-                    listOf(PhysicalT9KeyFlow.Command.CommitText(digit.toString()))
+                commands = when {
+                    wasLongPress -> emptyList()
+                    state.hasPendingPunctuation && digit == 0 -> listOf(
+                        PhysicalT9KeyFlow.Command.CommitPendingPunctuation
+                    )
+                    state.hasPendingPunctuation -> listOf(
+                        PhysicalT9KeyFlow.Command.CommitPendingPunctuation,
+                        PhysicalT9KeyFlow.Command.CommitText(digit.toString())
+                    )
+                    else -> listOf(PhysicalT9KeyFlow.Command.CommitText(digit.toString()))
                 }
             )
         }
@@ -106,7 +145,12 @@ internal class PhysicalT9NumberKeyFlow(
                 session.setDigitLongPressFlag(input.keyCode, true)
                 PhysicalT9KeyFlow.Decision(
                     handled = true,
-                    commands = listOf(PhysicalT9KeyFlow.Command.ShowNumberOperatorHintPanel)
+                    commands = buildList {
+                        if (state.hasPendingPunctuation) {
+                            add(PhysicalT9KeyFlow.Command.CancelPendingPunctuation)
+                        }
+                        add(PhysicalT9KeyFlow.Command.ShowNumberOperatorHintPanel)
+                    }
                 )
             } else {
                 PhysicalT9KeyFlow.Decision(handled = true)
@@ -117,10 +161,12 @@ internal class PhysicalT9NumberKeyFlow(
             session.setDigitLongPressFlag(input.keyCode, false)
             PhysicalT9KeyFlow.Decision(
                 handled = true,
-                commands = if (wasLongPress) {
-                    emptyList()
-                } else {
-                    listOf(PhysicalT9KeyFlow.Command.CommitLiteralStar)
+                commands = when {
+                    wasLongPress -> emptyList()
+                    state.hasPendingPunctuation -> listOf(
+                        PhysicalT9KeyFlow.Command.TogglePendingPunctuationSet
+                    )
+                    else -> listOf(PhysicalT9KeyFlow.Command.ShowEnglishPunctuationCandidates)
                 }
             )
         }

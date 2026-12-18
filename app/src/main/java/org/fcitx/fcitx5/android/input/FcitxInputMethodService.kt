@@ -287,7 +287,10 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
             moveSmartEnglishCandidate = { delta -> smartEnglishCoordinator.moveCandidate(delta) },
             smartEnglishBackspace = { smartEnglishCoordinator.backspace() },
             flushLearningWord = { smartEnglishCoordinator.flushLearningWord() },
-            cycleCase = { smartEnglishCaseCoordinator.cycle() },
+            cycleCase = {
+                smartEnglishCaseCoordinator.cycle()
+                updateT9StatusBarIcon()
+            },
             handleMultiTapKey = { keyCode -> t9MultiTapCoordinator.handleKey(keyCode) },
             commitMultiTapChar = { t9MultiTapCoordinator.commitPending() },
             cancelMultiTapChar = {
