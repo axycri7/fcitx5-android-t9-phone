@@ -8,6 +8,7 @@ package org.fcitx.fcitx5.android.input.t9
 import android.view.KeyEvent
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PhysicalT9StateCaptureTest {
@@ -26,6 +27,26 @@ class PhysicalT9StateCaptureTest {
 
         assertEquals(PhysicalT9KeyHandler.Mode.NUMBER, state.mode)
         assertEquals(0, crossModeReads)
+    }
+
+    @Test
+    fun numberModeCapturesPendingPunctuationState() {
+        var chineseReads = 0
+        val source = source(
+            mode = PhysicalT9KeyHandler.Mode.NUMBER,
+            crossModeRead = { chineseReads += 1 }
+        ).copy(
+            hasPendingPunctuation = { true },
+            hasBottomCandidateRow = { true },
+            candidateFocus = { PhysicalT9KeyHandler.CandidateFocus.BOTTOM }
+        )
+
+        val state = PhysicalT9StateCapture(source).capture(keyInput())
+
+        assertTrue(state.hasPendingPunctuation)
+        assertTrue(state.hasBottomCandidateRow)
+        assertEquals(PhysicalT9KeyHandler.CandidateFocus.BOTTOM, state.candidateFocus)
+        assertEquals(0, chineseReads)
     }
 
     @Test

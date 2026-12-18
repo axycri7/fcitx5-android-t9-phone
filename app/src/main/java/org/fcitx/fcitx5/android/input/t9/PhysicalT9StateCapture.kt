@@ -80,20 +80,26 @@ internal class PhysicalT9StateCapture(
         )
     }
 
-    private fun captureNumber(input: PhysicalT9KeyHandler.KeyInput) =
-        PhysicalT9KeyFlow.State(
+    private fun captureNumber(input: PhysicalT9KeyHandler.KeyInput): PhysicalT9KeyFlow.State {
+        val pendingPunctuation = source.hasPendingPunctuation()
+        return PhysicalT9KeyFlow.State(
             mode = PhysicalT9KeyHandler.Mode.NUMBER,
             isSmartEnglishActive = false,
             chineseComposing = false,
             compositionKeyCount = 0,
-            hasPendingPunctuation = false,
+            hasPendingPunctuation = pendingPunctuation,
             hasChinesePredictionCandidates = false,
             hasSmartEnglishDigits = false,
             hasSmartEnglishCandidates = false,
             hasMultiTapPendingChar = false,
             hasTopReadingCandidates = false,
-            hasBottomCandidateRow = false,
-            candidateFocus = PhysicalT9KeyHandler.CandidateFocus.BOTTOM,
+            hasBottomCandidateRow = pendingPunctuation && source.hasBottomCandidateRow(),
+            candidateFocus = if (pendingPunctuation) {
+                source.candidateFocus()
+            } else {
+                PhysicalT9KeyHandler.CandidateFocus.BOTTOM
+            },
             heldPastLongPressDelay = source.heldPastLongPressDelay(input)
         )
+    }
 }

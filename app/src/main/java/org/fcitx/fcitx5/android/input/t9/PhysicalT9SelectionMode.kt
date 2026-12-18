@@ -62,7 +62,10 @@ internal object PhysicalT9SelectionMode {
         surface: Surface
     ): PhysicalT9KeyPolicy.FocusKey? =
         PhysicalT9KeyPolicy.focusKey(keyCode)
-            ?: if (surface == Surface.SMART_ENGLISH && keyCode == KeyEvent.KEYCODE_SPACE) {
+            ?: if (
+                (surface == Surface.SMART_ENGLISH || surface == Surface.PENDING_PUNCTUATION) &&
+                keyCode == KeyEvent.KEYCODE_SPACE
+            ) {
                 PhysicalT9KeyPolicy.FocusKey.OK
             } else {
                 null
