@@ -463,8 +463,8 @@
     <string name="delete_all">Delete all</string>
     <string name="share">Share</string>
     <string name="emoji_and_symbols">Emoji &amp; Symbols</string>
-    <string name="t9_compact_status_dock">Hide bottom bar when idle</string>
-    <string name="t9_compact_status_dock_summary">Hide the bottom bar while idle so physical T9 input takes no screen space until candidates or tools open</string>
+    <string name="t9_compact_status_dock">T9 non-touch phone optimization</string>
+    <string name="t9_compact_status_dock_summary">Hide the idle bottom bar and touch pagination arrows in the candidate bar for physical keypad phones</string>
     <string name="default_emoji_skin_tone">Default emoji skin tone modifier</string>
     <string name="emoji_skin_tone_none">No modifier</string>
     <string name="emoji_skin_tone_type_1_2">🏻 Type-1-2</string>

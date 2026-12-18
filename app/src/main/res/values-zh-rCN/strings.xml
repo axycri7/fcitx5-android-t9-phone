@@ -463,8 +463,8 @@
     <string name="delete_all">全部删除</string>
     <string name="share">分享</string>
     <string name="emoji_and_symbols">表情和符号</string>
-    <string name="t9_compact_status_dock">空闲时隐藏底部栏</string>
-    <string name="t9_compact_status_dock_summary">物理九键输入空闲时隐藏底部虚拟栏，仅在输入候选或调用面板时显示</string>
+    <string name="t9_compact_status_dock">T9 非触屏机优化</string>
+    <string name="t9_compact_status_dock_summary">针对实体按键机优化：空闲时隐藏底部栏，并隐藏候选栏左右的触屏翻页箭头</string>
     <string name="default_emoji_skin_tone">默认表情肤色</string>
     <string name="emoji_skin_tone_none">无</string>
     <string name="emoji_skin_tone_type_1_2">🏻 浅肤色 (Type-1-2)</string>

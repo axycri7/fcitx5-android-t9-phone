@@ -112,7 +112,7 @@ class CandidatesView(
     private val itemPaddingVertical = 0
     private val horizontalMargin = 8
     private val t9TopBottomRowRatioPercent = 82
-    private val showPaginationArrows = true
+    private val showPaginationArrows = !prefs.keyboard.t9CompactStatusDock.getValue()
 
     private var inputPanel = FcitxEvent.InputPanelEvent.Data()
     private var paged = FcitxEvent.PagedCandidateEvent.Data.Empty

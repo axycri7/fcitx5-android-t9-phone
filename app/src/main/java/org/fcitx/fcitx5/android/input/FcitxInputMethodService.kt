@@ -1022,6 +1022,7 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
             it.registerOnChangeListener(chineseT9OutputScriptChangeListener)
         }
         prefs.keyboard.inputUiFont.registerOnChangeListener(recreateInputViewsListener)
+        keyboardPrefs.t9CompactStatusDock.registerOnChangeListener(recreateInputViewsListener)
         keyboardPrefs.passwordInputPreview.registerOnChangeListener(passwordInputPreviewChangeListener)
         prefs.candidates.registerOnChangeListener(recreateCandidatesViewListener)
         ThemeManager.addOnChangedListener(onThemeChangeListener)
@@ -4213,6 +4214,7 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
             it.unregisterOnChangeListener(chineseT9OutputScriptChangeListener)
         }
         prefs.keyboard.inputUiFont.unregisterOnChangeListener(recreateInputViewsListener)
+        keyboardPrefs.t9CompactStatusDock.unregisterOnChangeListener(recreateInputViewsListener)
         keyboardPrefs.passwordInputPreview.unregisterOnChangeListener(passwordInputPreviewChangeListener)
         prefs.candidates.unregisterOnChangeListener(recreateCandidatesViewListener)
         ThemeManager.removeOnChangedListener(onThemeChangeListener)
