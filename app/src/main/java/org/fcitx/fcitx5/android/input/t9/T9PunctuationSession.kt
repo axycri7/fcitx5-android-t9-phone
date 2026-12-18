@@ -18,11 +18,6 @@ class T9PunctuationSession(
         "{", "}", "<", ">", "_", "+", "=", "*", "&", "#", "%", "$", "~", "`", "\\",
         "|", "^"
     ),
-    private val emojiPunctuation: List<String> = listOf(
-        "😂", "😊", "❤️", "👍", "😭", "🙏", "😍", "🤣", "😘", "🤔",
-        "😅", "😁", "😢", "😡", "😱", "😴", "🎉", "🔥", "✨", "👏",
-        "👌", "🤝", "💪", "🌹", "☀️", "🌙", "⭐", "💯", "✅", "❌"
-    ),
     includeNewline: Boolean = false
 ) {
     companion object {
@@ -31,8 +26,7 @@ class T9PunctuationSession(
 
     enum class Set {
         CHINESE,
-        ENGLISH,
-        EMOJI
+        ENGLISH
     }
 
     private data class State(
@@ -53,6 +47,9 @@ class T9PunctuationSession(
         ?.let { Entry(displayText = NewlineSymbol, commitText = "\n") }
 
     private var state = State()
+
+    val activeSet: Set
+        get() = state.set
 
     val isPending: Boolean
         get() = state.isPending
@@ -96,8 +93,7 @@ class T9PunctuationSession(
         if (!state.isPending) return null
         val nextSet = when (state.set) {
             Set.CHINESE -> Set.ENGLISH
-            Set.ENGLISH -> Set.EMOJI
-            Set.EMOJI -> Set.CHINESE
+            Set.ENGLISH -> Set.CHINESE
         }
         val nextList = punctuationList(nextSet)
         // The sets differ in length and the newline action sits after the last symbol. Clamping
@@ -108,7 +104,6 @@ class T9PunctuationSession(
             val symbolCount = when (nextSet) {
                 Set.CHINESE -> chinesePunctuation.size
                 Set.ENGLISH -> englishPunctuation.size
-                Set.EMOJI -> emojiPunctuation.size
             }
             state.index.coerceIn(0, symbolCount - 1)
         }
@@ -142,7 +137,6 @@ class T9PunctuationSession(
         val punctuation = when (set) {
             Set.CHINESE -> chinesePunctuation
             Set.ENGLISH -> englishPunctuation
-            Set.EMOJI -> emojiPunctuation
         }.map(::Entry)
         // The pager pins this semantic action to the first page tail without changing punctuation
         // ordering or making a word-like label wider than the universal return symbol.

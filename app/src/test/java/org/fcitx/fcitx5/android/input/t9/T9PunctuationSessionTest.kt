@@ -66,23 +66,4 @@ class T9PunctuationSessionTest {
         assertEquals(T9PunctuationSession.NewlineSymbol, session.pendingText)
         assertEquals(T9PunctuationSession.NewlineSymbol, session.toggleSet())
     }
-
-    @Test
-    fun toggleCyclesBetweenChineseEnglishAndEmoji() {
-        val session = T9PunctuationSession(
-            chinesePunctuation = listOf("，", "。"),
-            englishPunctuation = listOf(",", "."),
-            emojiPunctuation = listOf("😂", "👍")
-        )
-
-        assertEquals("，", session.showChineseCandidates())
-        assertEquals(",", session.toggleSet())
-        assertEquals("😂", session.toggleSet())
-        assertEquals("，", session.toggleSet())
-
-        assertEquals(",", session.showEnglishCandidates())
-        assertEquals("😂", session.toggleSet())
-        assertEquals("，", session.toggleSet())
-        assertEquals(",", session.toggleSet())
-    }
 }

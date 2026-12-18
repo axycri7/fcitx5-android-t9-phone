@@ -189,6 +189,7 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
     private lateinit var contentView: FrameLayout
     private var inputView: InputView? = null
     private var candidatesView: CandidatesView? = null
+    private var t9EmojiPanel: T9EmojiPanel? = null
     private var modeIndicatorOverlay: TransientModeIndicatorOverlay? = null
     private val persistentStatusActions by lazy { PersistentStatusActionCoordinator(this) }
     private val passwordInputPreviewBuffer = StringBuilder()
@@ -272,7 +273,15 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
             cancel = { t9PunctuationCoordinator.cancel() },
             showChineseCandidates = { t9PunctuationCoordinator.showChineseCandidates() },
             showEnglishCandidates = { t9PunctuationCoordinator.showEnglishCandidates() },
-            toggleSet = { t9PunctuationCoordinator.toggleSet() },
+            toggleSet = {
+                if (t9PunctuationSession.activeSet == T9PunctuationSession.Set.ENGLISH) {
+                    t9PunctuationCoordinator.cancel()
+                    showT9EmojiPanel()
+                    true
+                } else {
+                    t9PunctuationCoordinator.toggleSet()
+                }
+            },
         ),
         english = PhysicalT9KeyHostAdapter.EnglishActions(
             commitSmartEnglishShortcut = t9CandidateShortcutCommitter::commitSmartEnglishKey,
@@ -546,6 +555,7 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
 
     private fun clearTransientInputUiState() {
         candidatesView?.clearTransientState()
+        t9EmojiPanel?.dismiss()
         inputView?.clearTransientState()
     }
 
@@ -854,12 +864,31 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
         }
         replaceInputView(theme)
         replaceCandidateView(theme)
+        t9EmojiPanel?.detach()
+        t9EmojiPanel = T9EmojiPanel(
+            context = this,
+            theme = theme,
+            onCommitEmoji = { emoji -> commitText(emoji) },
+            onCycleToPunctuation = { t9PunctuationCoordinator.showChineseCandidates() },
+            onVisibilityChanged = { requestImeInsetsRefresh() }
+        ).also {
+            it.attachTo(contentView)
+        }
         StartupPerformanceTrace.measure(StartupPerformanceTrace.Stage.MODE_INDICATOR_REPLACE) {
             modeIndicatorOverlay?.detach()
             modeIndicatorOverlay = TransientModeIndicatorOverlay(this, theme).also {
                 it.attachTo(contentView)
             }
         }
+    }
+
+    private fun showT9EmojiPanel() {
+        val panel = t9EmojiPanel ?: return
+        if (inputDeviceMgr.evaluateOnHandledT9KeyDown()) {
+            postFcitxJob { focus(true) }
+            forceShowSelf()
+        }
+        panel.show()
     }
 
     private fun showModeIndicatorBadge(label: String) {
@@ -1574,6 +1603,11 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
         if (!ownsPhysicalBackKey()) return false
         if (event.action != KeyEvent.ACTION_DOWN || event.repeatCount != 0) return false
 
+        if (t9EmojiPanel?.isVisible == true) {
+            t9EmojiPanel?.dismiss()
+            selectionPreImeBackConsumed = true
+            return true
+        }
         if (numberModeControllerDelegate.isInitialized() && numberModeController.hasTransientPanel) {
             dismissNumberTransientPanel()
             selectionPreImeBackConsumed = true
@@ -2011,7 +2045,11 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
             }
             candidatesView?.updateInputPanelTop(panelTop)
             val dockedCandidateTop = candidatesView?.dockedVisibleTopPx()
-            val effectiveTop = dockedCandidateTop?.let { minOf(panelTop, it) } ?: panelTop
+            val emojiPanelTop = t9EmojiPanel?.visibleTopPx()
+            var effectiveTop = dockedCandidateTop?.let { minOf(panelTop, it) } ?: panelTop
+            if (emojiPanelTop != null) {
+                effectiveTop = minOf(effectiveTop, emojiPanelTop)
+            }
             outInsets.apply {
                 contentTopInsets = effectiveTop
                 visibleTopInsets = effectiveTop
@@ -2108,6 +2146,7 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
             ownsBackKey = ::ownsPhysicalBackKey,
             mapInput = ::mapKeyEvent,
             keyDownRoutes = listOf(
+                PhysicalInputRouter.Route(::routeEmojiPanelKeyDown),
                 PhysicalInputRouter.Route(::routeNumberTransientPanelKeyDown),
                 PhysicalInputRouter.Route(::routeSelectionActionPanelKeyDown),
                 PhysicalInputRouter.Route(::routeHandwritingKeyDown),
@@ -2216,9 +2255,10 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
             formatText = ::formattedT9Text
         )
     }
+    private val t9PunctuationSession = T9PunctuationSession(includeNewline = true)
     private val t9PunctuationCoordinator: T9PunctuationCoordinator by lazy {
         T9PunctuationCoordinator(
-            session = T9PunctuationSession(includeNewline = true),
+            session = t9PunctuationSession,
             clearTransientInputUiState = ::clearTransientInputUiState,
             publishCandidateSource = { candidatesView?.refreshT9Ui() },
             cancelTimeout = {},
@@ -3363,6 +3403,19 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
         return commitT9ReadingSelection(reading)
     }
 
+    private fun routeEmojiPanelKeyDown(
+        input: PhysicalInputRouter.Input
+    ): PhysicalInputRouter.Result? {
+        val panel = t9EmojiPanel ?: return null
+        if (!panel.isVisible || input.event.action != KeyEvent.ACTION_DOWN) return null
+        if (!panel.handleKeyDown(input.keyCode, input.event.repeatCount)) return null
+        return PhysicalInputRouter.Result(
+            handled = true,
+            consumeKeyUp = input.keyCode,
+            tracePath = "T9/EMOJI_PANEL"
+        )
+    }
+
     private fun routeNumberTransientPanelKeyDown(
         input: PhysicalInputRouter.Input
     ): PhysicalInputRouter.Result? {
@@ -4218,6 +4271,8 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
         keyboardPrefs.passwordInputPreview.unregisterOnChangeListener(passwordInputPreviewChangeListener)
         prefs.candidates.unregisterOnChangeListener(recreateCandidatesViewListener)
         ThemeManager.removeOnChangedListener(onThemeChangeListener)
+        t9EmojiPanel?.detach()
+        t9EmojiPanel = null
         modeIndicatorOverlay?.detach()
         modeIndicatorOverlay = null
         super.onDestroy()
