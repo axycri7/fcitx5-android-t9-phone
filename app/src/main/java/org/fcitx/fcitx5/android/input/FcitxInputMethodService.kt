@@ -553,9 +553,11 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
     private fun hasT9CompositionState(): Boolean =
         chineseT9Composition.hasState()
 
-    private fun clearTransientInputUiState() {
+    private fun clearTransientInputUiState(dismissEmojiPanel: Boolean = true) {
         candidatesView?.clearTransientState()
-        t9EmojiPanel?.dismiss()
+        if (dismissEmojiPanel) {
+            t9EmojiPanel?.dismiss()
+        }
         inputView?.clearTransientState()
     }
 
@@ -681,7 +683,7 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
         ) return
         syncT9InlinePreedit(null)
         clearT9CompositionState()
-        clearTransientInputUiState()
+        clearTransientInputUiState(dismissEmojiPanel = false)
         currentInputConnection?.finishComposingText()
         postFcitxJob {
             if (getRimeInput().isNotEmpty()) {
@@ -2259,7 +2261,7 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
     private val t9PunctuationCoordinator: T9PunctuationCoordinator by lazy {
         T9PunctuationCoordinator(
             session = t9PunctuationSession,
-            clearTransientInputUiState = ::clearTransientInputUiState,
+            clearTransientInputUiState = { clearTransientInputUiState() },
             publishCandidateSource = { candidatesView?.refreshT9Ui() },
             cancelTimeout = {},
             commitText = ::commitText
