@@ -210,6 +210,13 @@ class AppPrefs(private val sharedPreferences: SharedPreferences) {
             HandwritingBrushStyle.CALLIGRAPHY
         )
 
+        val t9CompactStatusDock = switch(
+            R.string.t9_compact_status_dock,
+            "t9_compact_status_dock",
+            true,
+            R.string.t9_compact_status_dock_summary
+        )
+
         val t9KeyboardHeightPercent: ManagedPreference.PInt
         val t9KeyboardHeightPercentLandscape: ManagedPreference.PInt
 

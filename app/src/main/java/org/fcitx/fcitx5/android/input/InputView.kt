@@ -245,11 +245,18 @@ class InputView(
 
     private val t9KeyboardHeightPercent = keyboardPrefs.t9KeyboardHeightPercent
     private val t9KeyboardHeightPercentLandscape = keyboardPrefs.t9KeyboardHeightPercentLandscape
+    private val t9CompactStatusDock = keyboardPrefs.t9CompactStatusDock
     private var isT9KeyboardActive = false
+
+    private val isCompactT9DockActive: Boolean
+        get() = isT9KeyboardActive &&
+            t9CompactStatusDock.getValue() &&
+            !keyboardWindow.isPasswordPeekMode()
 
     private val keyboardSizePrefs = listOf(
         t9KeyboardHeightPercent,
         t9KeyboardHeightPercentLandscape,
+        t9CompactStatusDock,
     )
 
     private val keyboardHeightPx: Int
@@ -439,22 +446,31 @@ class InputView(
 
     private fun updateKeyboardSize() {
         if (windowManager.view.layoutParams == null) return
-        windowManager.view.updateLayoutParams {
-            height = keyboardHeightPx
+        val compactDock = isCompactT9DockActive
+        kawaiiBar.setCompactT9DockActive(compactDock)
+        if (compactDock) {
+            windowManager.view.visibility = GONE
+        } else {
+            windowManager.view.visibility = VISIBLE
+            windowManager.view.updateLayoutParams {
+                height = keyboardHeightPx
+            }
         }
         bottomPaddingSpace.updateLayoutParams {
             height = keyboardBottomPaddingPx
         }
         val sidePadding = keyboardSidePaddingPx
-        if (sidePadding == 0) {
+        if (compactDock || sidePadding == 0) {
             // hide side padding space views when unnecessary
             leftPaddingSpace.visibility = GONE
             rightPaddingSpace.visibility = GONE
-            windowManager.view.updateLayoutParams<LayoutParams> {
-                startToEnd = unset
-                endToStart = unset
-                startOfParent()
-                endOfParent()
+            if (!compactDock) {
+                windowManager.view.updateLayoutParams<LayoutParams> {
+                    startToEnd = unset
+                    endToStart = unset
+                    startOfParent()
+                    endOfParent()
+                }
             }
         } else {
             leftPaddingSpace.visibility = VISIBLE

@@ -455,6 +455,9 @@
     <string name="delete_all">Delete all</string>
     <string name="share">Share</string>
     <string name="emoji_and_symbols">Emoji &amp; Symbols</string>
+    <string name="t9_compact_status_dock">Compact T9 status bar</string>
+    <string name="t9_compact_status_dock_summary">Use a single-row status bar during physical T9 typing instead of showing virtual Space/Backspace/Return keys</string>
+    <string name="t9_switch_mode">Switch T9 mode</string>
     <string name="default_emoji_skin_tone">Default emoji skin tone modifier</string>
     <string name="emoji_skin_tone_none">No modifier</string>
     <string name="emoji_skin_tone_type_1_2">🏻 Type-1-2</string>

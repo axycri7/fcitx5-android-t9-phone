@@ -449,6 +449,9 @@
     <string name="delete_all">全部刪除</string>
     <string name="share">分享</string>
     <string name="emoji_and_symbols">表情和符號</string>
+    <string name="t9_compact_status_dock">緊湊單行狀態列</string>
+    <string name="t9_compact_status_dock_summary">實體九鍵輸入時僅顯示單行模式與快捷狀態列，隱藏虛擬空白、退格與換行鍵</string>
+    <string name="t9_switch_mode">切換輸入模式</string>
     <string name="default_emoji_skin_tone">默認表情膚色修改</string>
     <string name="emoji_skin_tone_none">不修改</string>
     <string name="emoji_skin_tone_type_1_2">🏻 淺膚色 (Type-1-2)</string>

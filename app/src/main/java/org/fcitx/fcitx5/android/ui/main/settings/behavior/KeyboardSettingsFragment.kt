@@ -126,6 +126,7 @@ class KeyboardSettingsFragment : ManagedPreferenceFragment(AppPrefs.getInstance(
             keyboardPrefs.hapticOnKeyPress.key,
             keyboardPrefs.soundOnKeyPress.key,
             keyboardPrefs.passwordInputPreview.key,
+            keyboardPrefs.t9CompactStatusDock.key,
             keyboardPrefs.t9KeyboardHeightPercent.key,
             "toolbar_buttons_manage",
             "key_sound_pack_manage",
@@ -154,6 +155,7 @@ class KeyboardSettingsFragment : ManagedPreferenceFragment(AppPrefs.getInstance(
             R.string.keyboard_layout,
             listOf(
                 keyboardPrefs.passwordInputPreview.key,
+                keyboardPrefs.t9CompactStatusDock.key,
                 keyboardPrefs.t9KeyboardHeightPercent.key
             )
         )

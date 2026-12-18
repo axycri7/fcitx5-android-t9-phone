@@ -5,18 +5,24 @@
 package org.fcitx.fcitx5.android.input.bar.ui
 
 import android.content.Context
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
 import android.transition.Slide
 import android.transition.TransitionManager
 import android.transition.TransitionSet
+import android.util.TypedValue
 import android.view.View
 import android.view.Gravity
 import android.view.animation.AlphaAnimation
 import android.view.animation.AnimationSet
 import android.view.animation.TranslateAnimation
+import android.widget.FrameLayout
+import android.widget.TextView
 import android.widget.ViewAnimator
 import org.fcitx.fcitx5.android.R
 import org.fcitx.fcitx5.android.data.prefs.AppPrefs
 import org.fcitx.fcitx5.android.data.theme.Theme
+import org.fcitx.fcitx5.android.input.InputUiFont
 import org.fcitx.fcitx5.android.input.bar.KawaiiBarComponent
 import org.fcitx.fcitx5.android.input.bar.ui.idle.ButtonsBarUi
 import org.fcitx.fcitx5.android.input.bar.ui.idle.ClipboardSuggestionUi
@@ -24,6 +30,7 @@ import org.fcitx.fcitx5.android.input.bar.ui.idle.InlineSuggestionsUi
 import org.fcitx.fcitx5.android.input.bar.ui.idle.NumberRow
 import org.fcitx.fcitx5.android.input.keyboard.CommonKeyActionListener
 import org.fcitx.fcitx5.android.input.popup.PopupComponent
+import org.fcitx.fcitx5.android.input.t9.T9UiTokens
 import splitties.dimensions.dp
 import splitties.views.dsl.constraintlayout.after
 import splitties.views.dsl.constraintlayout.before
@@ -38,6 +45,7 @@ import splitties.views.dsl.core.add
 import splitties.views.dsl.core.lParams
 import splitties.views.dsl.core.frameLayout
 import splitties.views.dsl.core.matchParent
+import splitties.views.dsl.core.wrapContent
 import timber.log.Timber
 
 class IdleUi(
@@ -63,10 +71,44 @@ class IdleUi(
     }
 
     private var showVoiceInput = false
+    private var compactT9DockActive = false
     private var voiceInputCallback: View.OnClickListener? = null
     private var showToolbarCallback: View.OnClickListener? = null
 
     private val leadingButton = ToolButton(ctx, R.drawable.ic_baseline_keyboard_voice_24, theme)
+
+    private val modeBadgeButton = TextView(ctx).apply {
+        minWidth = ctx.dp(34)
+        setPadding(ctx.dp(8), 0, ctx.dp(8), 0)
+        gravity = Gravity.CENTER
+        isSingleLine = true
+        setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13f)
+        InputUiFont.applyTo(this, Typeface.BOLD)
+        setTextColor(theme.keyTextColor)
+        background = GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            cornerRadius = T9UiTokens.dp(ctx, T9UiTokens.CHIP_CORNER_RADIUS_DP)
+            setColor(theme.keyBackgroundColor)
+            setStroke(T9UiTokens.dp(ctx, 1).coerceAtLeast(1), T9UiTokens.borderColor(theme))
+        }
+        contentDescription = ctx.getString(R.string.t9_switch_mode)
+        visibility = View.GONE
+    }
+
+    private val leadingSlot = frameLayout {
+        val size = dp(KawaiiBarComponent.HEIGHT)
+        addView(leadingButton, FrameLayout.LayoutParams(size, size, Gravity.CENTER))
+        addView(
+            modeBadgeButton,
+            FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.WRAP_CONTENT,
+                dp(28),
+                Gravity.CENTER_VERTICAL or Gravity.START
+            ).apply {
+                marginStart = dp(6)
+            }
+        )
+    }
 
     val hideKeyboardButton = ToolButton(ctx, R.drawable.ic_baseline_arrow_drop_down_24, theme)
 
@@ -105,7 +147,7 @@ class IdleUi(
 
     private val idleBody = constraintLayout {
         val size = dp(KawaiiBarComponent.HEIGHT)
-        add(leadingButton, lParams(size, size) {
+        add(leadingSlot, lParams(wrapContent, size) {
             startOfParent()
             centerVertically()
         })
@@ -114,7 +156,7 @@ class IdleUi(
             centerVertically()
         })
         add(animator, lParams(matchConstraints, matchParent) {
-            after(leadingButton)
+            after(leadingSlot)
             before(hideKeyboardButton)
             centerVertically()
         })
@@ -145,7 +187,32 @@ class IdleUi(
         updateLeadingButton()
     }
 
+    fun setCompactT9Dock(active: Boolean) {
+        if (compactT9DockActive == active) return
+        compactT9DockActive = active
+        updateLeadingButton()
+    }
+
+    fun setT9ModeBadge(label: String) {
+        if (modeBadgeButton.text.toString() != label) {
+            modeBadgeButton.text = label
+        }
+    }
+
+    fun setT9ModeBadgeCallbacks(
+        onClick: View.OnClickListener,
+        onLongClick: View.OnLongClickListener
+    ) {
+        modeBadgeButton.setOnClickListener(onClick)
+        modeBadgeButton.setOnLongClickListener(onLongClick)
+    }
+
     private fun updateLeadingButton() {
+        val showModeBadge = compactT9DockActive &&
+            currentState != State.Clipboard &&
+            currentState != State.InlineSuggestion &&
+            !inPrivate
+        modeBadgeButton.visibility = if (showModeBadge) View.VISIBLE else View.GONE
         leadingButton.apply {
             when {
                 currentState == State.Clipboard || currentState == State.InlineSuggestion -> {
@@ -160,6 +227,11 @@ class IdleUi(
                     isEnabled = false
                     setIcon(R.drawable.ic_view_private)
                     contentDescription = ctx.getString(R.string.private_mode)
+                    setOnClickListener(null)
+                }
+                showModeBadge -> {
+                    visibility = View.GONE
+                    isEnabled = false
                     setOnClickListener(null)
                 }
                 showVoiceInput -> {

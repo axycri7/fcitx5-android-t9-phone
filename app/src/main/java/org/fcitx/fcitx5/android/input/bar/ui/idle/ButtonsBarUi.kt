@@ -59,6 +59,11 @@ class ButtonsBarUi(override val ctx: Context, private val theme: Theme) : Ui {
         contentDescription = ctx.getString(R.string.clipboard)
     }
 
+    val emojiSymbolButton = toolButton(R.drawable.ic_baseline_tag_faces_24).apply {
+        contentDescription = ctx.getString(R.string.emoji_and_symbols)
+        visibility = View.GONE
+    }
+
     val moreButton = toolButton(R.drawable.ic_baseline_more_horiz_24).apply {
         contentDescription = ctx.getString(R.string.status_area)
     }
@@ -92,5 +97,22 @@ class ButtonsBarUi(override val ctx: Context, private val theme: Theme) : Ui {
         handwritingButton.visibility = if (handwriting) View.VISIBLE else View.GONE
         cursorMoveButton.visibility = if (textEditing) View.VISIBLE else View.GONE
         clipboardButton.visibility = if (clipboard) View.VISIBLE else View.GONE
+    }
+
+    fun setCompactT9DockVisible(visible: Boolean) {
+        val targetVisibility = if (visible) View.VISIBLE else View.GONE
+        if (emojiSymbolButton.visibility != targetVisibility) {
+            emojiSymbolButton.visibility = targetVisibility
+        }
+        val margin = ctx.dp(if (visible) 2 else 4)
+        for (i in 0 until root.childCount) {
+            val child = root.getChildAt(i)
+            val lp = child.layoutParams as? FlexboxLayout.LayoutParams ?: continue
+            if (lp.leftMargin != margin || lp.rightMargin != margin) {
+                lp.leftMargin = margin
+                lp.rightMargin = margin
+                child.layoutParams = lp
+            }
+        }
     }
 }

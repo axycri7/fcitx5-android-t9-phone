@@ -56,8 +56,10 @@ import org.fcitx.fcitx5.android.input.handwriting.HandwritingWindow
 import org.fcitx.fcitx5.android.input.keyboard.CommonKeyActionListener
 import org.fcitx.fcitx5.android.input.keyboard.CustomGestureView
 import org.fcitx.fcitx5.android.input.keyboard.KeyboardWindow
+import org.fcitx.fcitx5.android.input.picker.PickerWindow
 import org.fcitx.fcitx5.android.input.popup.PopupComponent
 import org.fcitx.fcitx5.android.input.status.StatusAreaWindow
+import org.fcitx.fcitx5.android.input.t9.T9ModeBadgeFormatter
 import org.fcitx.fcitx5.android.input.inputPanelTopCornerRadiusPx
 import org.fcitx.fcitx5.android.input.wm.InputWindow
 import org.fcitx.fcitx5.android.input.wm.InputWindowManager
@@ -218,6 +220,13 @@ class KawaiiBarComponent : UniqueViewComponent<KawaiiBarComponent, FrameLayout>(
     private val idleUi: IdleUi by lazy {
         IdleUi(context, theme, popup, commonKeyActionListener).apply {
             setShowToolbarCallback(showToolbarCallback)
+            setT9ModeBadgeCallbacks(
+                onClick = { service.switchToNextT9Mode() },
+                onLongClick = {
+                    windowManager.attachWindow(StatusAreaWindow())
+                    true
+                }
+            )
             hideKeyboardButton.apply {
                 setOnClickListener(hideKeyboardCallback)
                 swipeEnabled = true
@@ -241,6 +250,13 @@ class KawaiiBarComponent : UniqueViewComponent<KawaiiBarComponent, FrameLayout>(
                 }
                 clipboardButton.setOnClickListener {
                     windowManager.attachWindow(ClipboardWindow())
+                }
+                emojiSymbolButton.setOnClickListener {
+                    windowManager.attachWindow(PickerWindow.Key.Emoji)
+                }
+                emojiSymbolButton.setOnLongClickListener {
+                    windowManager.attachWindow(PickerWindow.Key.Symbol)
+                    true
                 }
                 moreButton.setOnClickListener {
                     windowManager.attachWindow(StatusAreaWindow())
@@ -400,7 +416,18 @@ class KawaiiBarComponent : UniqueViewComponent<KawaiiBarComponent, FrameLayout>(
             idleUi.inlineSuggestionsBar.clear()
         }
         updateToolbarButtons()
+        idleUi.setT9ModeBadge(T9ModeBadgeFormatter.format(service.getCurrentT9ModeLabel()))
         evalIdleUiState()
+    }
+
+    fun setCompactT9DockActive(active: Boolean) {
+        idleUi.setCompactT9Dock(active)
+        idleUi.buttonsUi.setCompactT9DockVisible(active)
+        idleUi.setT9ModeBadge(T9ModeBadgeFormatter.format(service.getCurrentT9ModeLabel()))
+    }
+
+    override fun onT9ModeUpdate(modeLabel: String) {
+        idleUi.setT9ModeBadge(T9ModeBadgeFormatter.format(modeLabel))
     }
 
     override fun onPreeditEmptyStateUpdate(empty: Boolean) {
