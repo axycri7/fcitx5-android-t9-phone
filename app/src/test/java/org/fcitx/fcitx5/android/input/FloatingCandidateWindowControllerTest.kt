@@ -244,6 +244,26 @@ class FloatingCandidateWindowControllerTest {
         assertEquals(null, controller.dockedVisibleTopPx)
     }
 
+    @Test
+    fun setBottomInsetsMarksPositionDirtyAndLiftsFlushDockedBarAboveSoftKeyBar() {
+        val host = FakeHost(visibility = View.VISIBLE, width = 480, height = 85)
+        val controller = FloatingCandidateWindowController(host)
+        controller.setDockAboveInputPanel(true)
+
+        controller.updateCursorAnchor(
+            anchor = floatArrayOf(0f, 0f, 0f, 0f),
+            parent = floatArrayOf(480f, 803f),
+            config = config()
+        )
+        assertEquals(718f, host.translationY)
+
+        controller.setBottomInsets(77)
+        controller.onPreDraw(config())
+
+        assertEquals(641f, host.translationY)
+        assertEquals(641, controller.dockedVisibleTopPx)
+    }
+
     private fun config(
         horizontalMarginPx: Int = 12,
         shadowOutsetPx: Int = 4,

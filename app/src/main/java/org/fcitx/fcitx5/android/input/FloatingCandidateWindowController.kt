@@ -71,7 +71,9 @@ class FloatingCandidateWindowController(
     }
 
     fun setBottomInsets(bottomInsets: Int) {
+        if (this.bottomInsets == bottomInsets) return
         this.bottomInsets = bottomInsets
+        shouldUpdatePosition = true
     }
 
     fun setInputPanelTop(inputPanelTop: Int) {

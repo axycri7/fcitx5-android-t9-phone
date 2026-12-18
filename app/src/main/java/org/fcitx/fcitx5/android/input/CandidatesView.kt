@@ -23,6 +23,7 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.annotation.Size
+import androidx.core.view.WindowInsetsCompat
 import org.fcitx.fcitx5.android.R
 import org.fcitx.fcitx5.android.core.FcitxEvent
 import org.fcitx.fcitx5.android.daemon.FcitxConnection
@@ -1485,9 +1486,12 @@ class CandidatesView(
     }
 
     override fun onApplyWindowInsets(insets: WindowInsets): WindowInsets {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
-            floatingWindowController.setBottomInsets(getNavBarBottomInset(insets))
-        }
+        val navBarBottom = WindowInsetsCompat.toWindowInsetsCompat(insets)
+            .getInsets(WindowInsetsCompat.Type.navigationBars())
+            .bottom
+        floatingWindowController.setBottomInsets(maxOf(getNavBarBottomInset(insets), navBarBottom))
+        floatingWindowController.requestPositionUpdate()
+        notifyDockedInsetsIfChanged()
         return insets
     }
 
