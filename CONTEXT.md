@@ -346,22 +346,33 @@ Geometry is centralized:
   After focus moves beyond the initial folded viewport, the highlighted chip
   owns the trailing edge so one directional step reveals exactly one new choice.
 - `T9PinyinRowAndroidAdapter` owns row reveal, focus, and scroll publication.
-- `FloatingCandidateWindowController` owns cursor anchoring, insets, delayed
-  show, and touch-receiver placement.
+- `FloatingCandidateWindowController` owns bottom-docked or cursor anchoring,
+  insets, delayed show, and touch-receiver placement (`T9CandidateAnchorMode`
+  defaults to `BottomDocked` above the input panel, with `FollowCursor`
+  retained as a user preference).
 
-The accepted bubble visuals are product behavior for T9 text modes. New text
-candidate mechanisms join before the snapshot seam rather than creating
-another renderer or view-owned pager. Handwriting is the deliberate exception:
-its results belong to the transient handwriting tray and use the compact strip
-described below.
+`T9UiTokens` centralizes the unified T9 card styling (bordered single-card
+container combining preedit, reading strip, dividers, and candidates, plus
+lightweight pagination arrows and active-reading underlines) as well as the
+matching card/keycap language for `TransientModeIndicatorOverlay`,
+`NumberOperatorPanel`, and `SelectionActionPanel`. New text candidate mechanisms
+join before the snapshot seam rather than creating another renderer or
+view-owned pager. Handwriting is the deliberate exception: its results belong to
+the transient handwriting tray and use the compact strip described below.
 
 ## Voice And Toolbar
 
-The idle KawaiiBar is always expanded. Voice occupies the former leading toggle
-slot; temporary clipboard or inline-suggestion content changes that slot to a
-Back action so the toolbar remains reachable. Voice, undo, redo, text editing,
-clipboard, and hide-keyboard actions are independently configurable. Quick
-Settings is fixed and cannot be removed.
+The idle KawaiiBar is always expanded. When `t9CompactStatusDock` is enabled
+(the default for physical T9 typing), `InputView` collapses the redundant
+virtual Space/Backspace/Return row (`T9Keyboard`) to a single-row status dock:
+the leading slot displays a clickable T9 mode pill formatted by
+`T9ModeBadgeFormatter` (short press cycles modes; long press opens Quick
+Settings) alongside an emoji/symbols shortcut, while temporary clipboard,
+inline-suggestion, or private states still reclaim the leading slot. Switching
+into password keyboards, pickers, handwriting, clipboard, or status windows
+expands the panel to full height automatically. Voice, undo, redo, text editing,
+clipboard, and hide-keyboard actions remain independently configurable, and Quick
+Settings is fixed.
 
 Voice selection is an enabled IME target with an optional subtype. Explicit
 preferences support standalone voice IMEs without subtype metadata; automatic
