@@ -31,6 +31,16 @@ class ThemeSettingsFragment : ManagedPreferenceFragment(ThemeManager.prefs) {
 
     override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
         super.onCreatePreferences(savedInstanceState, rootKey)
+        val keptKeys = setOf(
+            ThemeManager.prefs.followSystemDayNightTheme.key,
+            ThemeManager.prefs.lightModeTheme.key,
+            ThemeManager.prefs.darkModeTheme.key,
+            ThemeManager.prefs.navbarBackground.key
+        )
+        (0 until preferenceScreen.preferenceCount)
+            .map(preferenceScreen::getPreference)
+            .filterNot { it.key in keptKeys }
+            .forEach(preferenceScreen::removePreference)
         switchPreference = findPreference(followSystemDayNightTheme.key)!!
     }
 

@@ -159,6 +159,17 @@ class KeyboardSettingsFragment : ManagedPreferenceFragment(AppPrefs.getInstance(
                 keyboardPrefs.t9KeyboardHeightPercent.key
             )
         )
+        val dockPreference = screen.findPreference<androidx.preference.TwoStatePreference>(
+            keyboardPrefs.t9CompactStatusDock.key
+        )
+        val heightPreference = screen.findPreference<Preference>(
+            keyboardPrefs.t9KeyboardHeightPercent.key
+        )
+        heightPreference?.isVisible = !keyboardPrefs.t9CompactStatusDock.getValue()
+        dockPreference?.setOnPreferenceChangeListener { _, newValue ->
+            heightPreference?.isVisible = newValue != true
+            true
+        }
     }
 
     override fun onResume() {

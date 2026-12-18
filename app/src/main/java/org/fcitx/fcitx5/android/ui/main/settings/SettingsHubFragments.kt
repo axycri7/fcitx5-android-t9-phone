@@ -485,7 +485,7 @@ class AdvancedSettingsHubFragment : GroupedManagedPreferenceFragment() {
         Group(
             R.string.diagnostics_and_compatibility,
             prefs.advanced,
-            prefs.advanced.managedPreferences.keys
+            prefs.advanced.managedPreferences.keys - prefs.advanced.hideKeyConfig.key
         )
     )
 
