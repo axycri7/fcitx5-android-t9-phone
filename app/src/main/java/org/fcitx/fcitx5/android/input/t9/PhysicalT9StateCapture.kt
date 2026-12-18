@@ -28,78 +28,32 @@ internal class PhysicalT9StateCapture(
 
     fun capture(input: PhysicalT9KeyHandler.KeyInput): PhysicalT9KeyFlow.State {
         val mode = source.mode()
-        return when (mode) {
-            PhysicalT9KeyHandler.Mode.CHINESE -> captureChinese(input)
-            PhysicalT9KeyHandler.Mode.ENGLISH -> captureEnglish(input)
-            PhysicalT9KeyHandler.Mode.NUMBER -> captureNumber(input)
-        }
-    }
-
-    private fun captureChinese(input: PhysicalT9KeyHandler.KeyInput) =
-        PhysicalT9KeyFlow.State(
-            mode = PhysicalT9KeyHandler.Mode.CHINESE,
-            isSmartEnglishActive = false,
-            chineseComposing = source.chineseComposing(),
-            compositionKeyCount = source.compositionKeyCount(),
-            hasPendingPunctuation = source.hasPendingPunctuation(),
-            hasChinesePredictionCandidates = source.hasChinesePredictionCandidates(),
-            hasSmartEnglishDigits = false,
-            hasSmartEnglishCandidates = false,
-            hasMultiTapPendingChar = false,
-            hasTopReadingCandidates = source.hasTopReadingCandidates(),
-            hasBottomCandidateRow = source.hasBottomCandidateRow(),
-            candidateFocus = source.candidateFocus(),
-            heldPastLongPressDelay = source.heldPastLongPressDelay(input),
-            chineseScheme = source.chineseScheme(),
-            idleLongZeroVoiceEnabled = source.idleLongZeroVoiceEnabled()
-        )
-
-    private fun captureEnglish(input: PhysicalT9KeyHandler.KeyInput): PhysicalT9KeyFlow.State {
-        val smartEnglish = source.isSmartEnglishActive()
-        val pendingPunctuation = source.hasPendingPunctuation()
-        val ownsCandidateSurface = smartEnglish || pendingPunctuation
+        val hasPendingPunctuation = source.hasPendingPunctuation()
+        val heldPastLongPressDelay = source.heldPastLongPressDelay(input)
+        val isChinese = mode == PhysicalT9KeyHandler.Mode.CHINESE
+        val isEnglish = mode == PhysicalT9KeyHandler.Mode.ENGLISH
+        val smartEnglish = isEnglish && source.isSmartEnglishActive()
+        val ownsCandidateSurface = isChinese || smartEnglish || hasPendingPunctuation
         return PhysicalT9KeyFlow.State(
-            mode = PhysicalT9KeyHandler.Mode.ENGLISH,
+            mode = mode,
             isSmartEnglishActive = smartEnglish,
-            chineseComposing = false,
-            compositionKeyCount = 0,
-            hasPendingPunctuation = pendingPunctuation,
-            hasChinesePredictionCandidates = false,
+            chineseComposing = isChinese && source.chineseComposing(),
+            compositionKeyCount = if (isChinese) source.compositionKeyCount() else 0,
+            hasPendingPunctuation = hasPendingPunctuation,
+            hasChinesePredictionCandidates = isChinese && source.hasChinesePredictionCandidates(),
             hasSmartEnglishDigits = smartEnglish && source.hasSmartEnglishDigits(),
             hasSmartEnglishCandidates = smartEnglish && source.hasSmartEnglishCandidates(),
-            hasMultiTapPendingChar = source.hasMultiTapPendingChar(),
-            hasTopReadingCandidates = false,
+            hasMultiTapPendingChar = isEnglish && source.hasMultiTapPendingChar(),
+            hasTopReadingCandidates = isChinese && source.hasTopReadingCandidates(),
             hasBottomCandidateRow = ownsCandidateSurface && source.hasBottomCandidateRow(),
             candidateFocus = if (ownsCandidateSurface) {
                 source.candidateFocus()
             } else {
                 PhysicalT9KeyHandler.CandidateFocus.BOTTOM
             },
-            heldPastLongPressDelay = source.heldPastLongPressDelay(input),
-            idleLongZeroVoiceEnabled = source.idleLongZeroVoiceEnabled()
-        )
-    }
-
-    private fun captureNumber(input: PhysicalT9KeyHandler.KeyInput): PhysicalT9KeyFlow.State {
-        val pendingPunctuation = source.hasPendingPunctuation()
-        return PhysicalT9KeyFlow.State(
-            mode = PhysicalT9KeyHandler.Mode.NUMBER,
-            isSmartEnglishActive = false,
-            chineseComposing = false,
-            compositionKeyCount = 0,
-            hasPendingPunctuation = pendingPunctuation,
-            hasChinesePredictionCandidates = false,
-            hasSmartEnglishDigits = false,
-            hasSmartEnglishCandidates = false,
-            hasMultiTapPendingChar = false,
-            hasTopReadingCandidates = false,
-            hasBottomCandidateRow = pendingPunctuation && source.hasBottomCandidateRow(),
-            candidateFocus = if (pendingPunctuation) {
-                source.candidateFocus()
-            } else {
-                PhysicalT9KeyHandler.CandidateFocus.BOTTOM
-            },
-            heldPastLongPressDelay = source.heldPastLongPressDelay(input)
+            heldPastLongPressDelay = heldPastLongPressDelay,
+            chineseScheme = if (isChinese) source.chineseScheme() else ChineseT9Scheme.PINYIN,
+            idleLongZeroVoiceEnabled = (isChinese || isEnglish) && source.idleLongZeroVoiceEnabled()
         )
     }
 }
