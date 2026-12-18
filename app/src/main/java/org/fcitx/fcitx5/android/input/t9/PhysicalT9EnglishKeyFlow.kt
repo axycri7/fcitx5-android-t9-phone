@@ -58,9 +58,6 @@ internal class PhysicalT9EnglishKeyFlow(
                 Decision(
                     handled = true,
                     commands = when {
-                        state.hasPendingPunctuation -> listOf(
-                            Command.CommitPendingPunctuationShortcut(KeyEvent.KEYCODE_1)
-                        )
                         state.isSmartEnglishActive && state.hasSmartEnglishCandidates -> listOf(
                             Command.CommitSmartEnglishShortcut(KeyEvent.KEYCODE_1)
                         )
@@ -81,10 +78,7 @@ internal class PhysicalT9EnglishKeyFlow(
             setDigitLongPressFlag(input.keyCode, false)
             Decision(
                 handled = true,
-                commands = when {
-                    wasLongPress || state.hasPendingPunctuation -> emptyList()
-                    else -> listOf(Command.CycleEnglishCase)
-                }
+                commands = if (wasLongPress) emptyList() else listOf(Command.CycleEnglishCase)
             )
         }
         else -> null
@@ -125,12 +119,6 @@ internal class PhysicalT9EnglishKeyFlow(
                 Decision(
                     handled = true,
                     commands = when {
-                        state.hasPendingPunctuation -> listOf(
-                            Command.CommitPendingPunctuationShortcutOrText(
-                                keyCode = input.keyCode,
-                                text = "0"
-                            )
-                        )
                         state.hasSmartEnglishCandidates -> listOf(
                             Command.CommitSmartEnglishShortcut(input.keyCode)
                         )
@@ -222,55 +210,6 @@ internal class PhysicalT9EnglishKeyFlow(
         input: PhysicalT9KeyHandler.KeyInput,
         state: State,
         digit: Int
-    ): Decision? {
-        return if (state.hasPendingPunctuation) {
-            handleSmartEnglishPendingPunctuationDigit(input, state, digit)
-        } else {
-            handleSmartEnglishInputDigit(input, state, digit)
-        }
-    }
-
-    private fun handleSmartEnglishPendingPunctuationDigit(
-        input: PhysicalT9KeyHandler.KeyInput,
-        state: State,
-        digit: Int
-    ): Decision? = when (input.action) {
-        KeyEvent.ACTION_DOWN -> {
-            if (input.repeatCount == 0) {
-                setDigitLongPressFlag(input.keyCode, false)
-                Decision(handled = true)
-            } else if (!isDigitLongPressFlagSet(input.keyCode) && state.heldPastLongPressDelay) {
-                setDigitLongPressFlag(input.keyCode, true)
-                Decision(
-                    handled = true,
-                    commands = listOf(Command.CommitPendingPunctuationShortcut(input.keyCode))
-                )
-            } else {
-                Decision(handled = true)
-            }
-        }
-        KeyEvent.ACTION_UP -> {
-            val wasLongPress = isDigitLongPressFlagSet(input.keyCode)
-            setDigitLongPressFlag(input.keyCode, false)
-            Decision(
-                handled = true,
-                commands = if (wasLongPress) {
-                    emptyList()
-                } else {
-                    listOf(
-                        Command.CommitPendingPunctuation,
-                        Command.AppendSmartEnglishDigit(digit)
-                    )
-                }
-            )
-        }
-        else -> null
-    }
-
-    private fun handleSmartEnglishInputDigit(
-        input: PhysicalT9KeyHandler.KeyInput,
-        state: State,
-        digit: Int
     ): Decision? = when (input.action) {
         KeyEvent.ACTION_DOWN -> {
             if (input.repeatCount == 0) {
@@ -352,20 +291,6 @@ internal class PhysicalT9EnglishKeyFlow(
         input: PhysicalT9KeyHandler.KeyInput,
         state: State
     ): Decision? {
-        if (state.hasPendingPunctuation) {
-            if (input.action == KeyEvent.ACTION_DOWN && PhysicalT9KeyPolicy.isDeleteKey(input.keyCode)) {
-                return Decision(
-                    handled = true,
-                    commands = listOf(Command.SmartEnglishDelete(hasPendingPunctuation = true)),
-                    consumedKeyUp = input.keyCode
-                )
-            }
-            return PhysicalT9SelectionMode.handle(
-                input = input,
-                state = state,
-                surface = PhysicalT9SelectionMode.Surface.PENDING_PUNCTUATION
-            )
-        }
         val focusKey = PhysicalT9KeyPolicy.focusKey(input.keyCode)
         if (!state.isSmartEnglishActive && focusKey == PhysicalT9KeyPolicy.FocusKey.OK) {
             return handleEnglishOk(input, state)
@@ -397,55 +322,7 @@ internal class PhysicalT9EnglishKeyFlow(
         )
     }
 
-    private fun handleSmartEnglishPound(
-        input: PhysicalT9KeyHandler.KeyInput,
-        state: State
-    ): Decision? = when (input.action) {
-        KeyEvent.ACTION_DOWN -> {
-            if (input.repeatCount == 0) {
-                session.poundLongPressTriggered = false
-                Decision(handled = true)
-            } else if (!session.poundLongPressTriggered && state.heldPastLongPressDelay) {
-                session.poundLongPressTriggered = true
-                Decision(
-                    handled = true,
-                    commands = buildList {
-                        if (state.hasPendingPunctuation) add(Command.CommitPendingPunctuation)
-                        add(Command.SwitchToNextMode)
-                    }
-                )
-            } else {
-                Decision(handled = true)
-            }
-        }
-        KeyEvent.ACTION_UP -> {
-            if (session.poundLongPressTriggered) {
-                session.poundLongPressTriggered = false
-                Decision(handled = true)
-            } else {
-                Decision(
-                    handled = true,
-                    commands = when {
-                        state.hasPendingPunctuation -> listOf(Command.CommitPendingPunctuation)
-                        else -> listOf(Command.CycleEnglishCase)
-                    }
-                )
-            }
-        }
-        else -> null
-    }
-
     private fun handleEnglishPound(
-        input: PhysicalT9KeyHandler.KeyInput,
-        state: State
-    ): Decision? =
-        if (state.isSmartEnglishActive) {
-            handleSmartEnglishPound(input, state)
-        } else {
-            handleSimpleEnglishPound(input, state)
-        }
-
-    private fun handleSimpleEnglishPound(
         input: PhysicalT9KeyHandler.KeyInput,
         state: State
     ): Decision? = when (input.action) {
@@ -467,11 +344,7 @@ internal class PhysicalT9EnglishKeyFlow(
             } else {
                 Decision(
                     handled = true,
-                    commands = if (state.hasPendingPunctuation) {
-                        listOf(Command.CommitPendingPunctuation)
-                    } else {
-                        listOf(Command.CycleEnglishCase)
-                    }
+                    commands = listOf(Command.CycleEnglishCase)
                 )
             }
         }
@@ -492,7 +365,6 @@ internal class PhysicalT9EnglishKeyFlow(
                     handled = true,
                     commands = buildList {
                         when {
-                            state.hasPendingPunctuation -> add(Command.CancelPendingPunctuation)
                             state.isSmartEnglishActive && state.hasSmartEnglishCandidates ->
                                 add(finishSmartEnglishForBoundary(state))
                             state.hasMultiTapPendingChar -> add(Command.CommitMultiTapChar)
@@ -513,7 +385,6 @@ internal class PhysicalT9EnglishKeyFlow(
                 handled = true,
                 commands = when {
                     wasLongPress -> emptyList()
-                    state.hasPendingPunctuation -> listOf(Command.TogglePendingPunctuationSet)
                     state.isSmartEnglishActive && state.hasSmartEnglishCandidates -> listOf(
                         finishSmartEnglishForBoundary(state),
                         Command.ShowEnglishPunctuationCandidates

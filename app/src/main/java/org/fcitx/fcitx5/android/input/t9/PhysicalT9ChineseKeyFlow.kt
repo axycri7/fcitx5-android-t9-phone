@@ -17,16 +17,14 @@ internal class PhysicalT9ChineseKeyFlow(
     fun handle(
         input: PhysicalT9KeyHandler.KeyInput,
         state: State
-    ): Decision? = when {
-        state.hasPendingPunctuation -> handleChinesePendingPunctuation(input, state)
-        else -> handleChinesePredictionDelete(input, state)
+    ): Decision? =
+        handleChinesePredictionDelete(input, state)
             ?: handleChineseSpecialKey(input, state)
             ?: if (input.action == KeyEvent.ACTION_DOWN) {
                 handleChineseFocusNavigation(input, state)
             } else {
                 handleCompletedChineseLongPressKeyUp(input)
             }
-    }
 
     private fun handleChineseSpecialKey(
         input: PhysicalT9KeyHandler.KeyInput,
@@ -502,188 +500,6 @@ internal class PhysicalT9ChineseKeyFlow(
                 longPressWhenIdle
             }
         )
-    }
-
-    private fun handleChinesePendingPunctuation(
-        input: PhysicalT9KeyHandler.KeyInput,
-        state: State
-    ): Decision? {
-        // Non-control keys should commit the visible punctuation preview, then keep normal app delivery.
-        if (input.action == KeyEvent.ACTION_DOWN &&
-            !PhysicalT9KeyPolicy.isPendingPunctuationControlKey(input.keyCode)
-        ) {
-            return Decision(
-                handled = false,
-                commands = listOf(Command.CommitPendingPunctuation)
-            )
-        }
-        val digit = PhysicalT9KeyPolicy.t9Digit(input.keyCode)
-        return when {
-            input.keyCode == KeyEvent.KEYCODE_0 -> handleChinesePendingPunctuationZero(input, state)
-            digit != null && digit in 1..9 -> handleChinesePendingPunctuationDigit(input, state, digit)
-            input.keyCode == KeyEvent.KEYCODE_POUND -> handleChinesePendingPunctuationPound(input, state)
-            input.keyCode == KeyEvent.KEYCODE_STAR -> handleChinesePendingPunctuationStar(input, state)
-            PhysicalT9KeyPolicy.isDeleteKey(input.keyCode) -> handleChinesePendingPunctuationDelete(input)
-            PhysicalT9KeyPolicy.focusKey(input.keyCode) != null ->
-                PhysicalT9SelectionMode.handle(
-                    input = input,
-                    state = state,
-                    surface = PhysicalT9SelectionMode.Surface.PENDING_PUNCTUATION
-                )
-            else -> null
-        }
-    }
-
-    private fun handleChinesePendingPunctuationDelete(
-        input: PhysicalT9KeyHandler.KeyInput
-    ): Decision? = when (input.action) {
-        KeyEvent.ACTION_DOWN -> Decision(
-            handled = true,
-            commands = listOf(Command.CancelPendingPunctuation),
-            consumedKeyUp = input.keyCode
-        )
-        KeyEvent.ACTION_UP -> Decision(handled = true)
-        else -> null
-    }
-
-    private fun handleChinesePendingPunctuationZero(
-        input: PhysicalT9KeyHandler.KeyInput,
-        state: State
-    ): Decision? = when (input.action) {
-        KeyEvent.ACTION_DOWN -> handleChinesePendingPunctuationShortcutDown(input, state, "0")
-        KeyEvent.ACTION_UP -> handleChinesePendingPunctuationCommitOrSuppressDigitUp(input)
-        else -> null
-    }
-
-    private fun handleChinesePendingPunctuationDigit(
-        input: PhysicalT9KeyHandler.KeyInput,
-        state: State,
-        digit: Int
-    ): Decision? = when (input.action) {
-        KeyEvent.ACTION_DOWN -> handleChinesePendingPunctuationShortcutDown(input, state, digit.toString())
-        KeyEvent.ACTION_UP -> {
-            val wasLongPress = isDigitLongPressFlagSet(input.keyCode)
-            setDigitLongPressFlag(input.keyCode, false)
-            Decision(
-                handled = true,
-                commands = if (wasLongPress) {
-                    emptyList()
-                } else {
-                    listOf(
-                        Command.CommitPendingPunctuation,
-                        Command.CommitText(digit.toString())
-                    )
-                }
-            )
-        }
-        else -> null
-    }
-
-    private fun handleChinesePendingPunctuationShortcutDown(
-        input: PhysicalT9KeyHandler.KeyInput,
-        state: State,
-        fallbackText: String
-    ): Decision {
-        return if (input.repeatCount == 0) {
-            setDigitLongPressFlag(input.keyCode, false)
-            Decision(handled = true)
-        } else if (!isDigitLongPressFlagSet(input.keyCode) && input.repeatCount > 0) {
-            if (!state.heldPastLongPressDelay) {
-                Decision(handled = true)
-            } else {
-                setDigitLongPressFlag(input.keyCode, true)
-                Decision(
-                    handled = true,
-                    commands = listOf(
-                        Command.CommitPendingPunctuationShortcutOrText(input.keyCode, fallbackText)
-                    )
-                )
-            }
-        } else {
-            Decision(handled = true)
-        }
-    }
-
-    private fun handleChinesePendingPunctuationCommitOrSuppressDigitUp(
-        input: PhysicalT9KeyHandler.KeyInput
-    ): Decision {
-        val wasLongPress = isDigitLongPressFlagSet(input.keyCode)
-        setDigitLongPressFlag(input.keyCode, false)
-        return Decision(
-            handled = true,
-            commands = if (wasLongPress) emptyList() else listOf(Command.CommitPendingPunctuation)
-        )
-    }
-
-    private fun handleChinesePendingPunctuationPound(
-        input: PhysicalT9KeyHandler.KeyInput,
-        state: State
-    ): Decision? = when (input.action) {
-        KeyEvent.ACTION_DOWN -> {
-            if (input.repeatCount == 0) {
-                session.poundLongPressTriggered = false
-                Decision(handled = true)
-            } else if (!session.poundLongPressTriggered && state.heldPastLongPressDelay) {
-                session.poundLongPressTriggered = true
-                Decision(
-                    handled = true,
-                    commands = listOf(
-                        Command.CommitPendingPunctuation,
-                        Command.SwitchToNextMode
-                    )
-                )
-            } else {
-                Decision(handled = true)
-            }
-        }
-        KeyEvent.ACTION_UP -> {
-            if (session.poundLongPressTriggered) {
-                session.poundLongPressTriggered = false
-                Decision(handled = true)
-            } else {
-                Decision(
-                    handled = true,
-                    commands = listOf(Command.CommitPendingPunctuation)
-                )
-            }
-        }
-        else -> null
-    }
-
-    private fun handleChinesePendingPunctuationStar(
-        input: PhysicalT9KeyHandler.KeyInput,
-        state: State
-    ): Decision? = when (input.action) {
-        KeyEvent.ACTION_DOWN -> {
-            if (input.repeatCount == 0) {
-                setDigitLongPressFlag(input.keyCode, false)
-                Decision(handled = true)
-            } else if (!isDigitLongPressFlagSet(input.keyCode) && state.heldPastLongPressDelay) {
-                setDigitLongPressFlag(input.keyCode, true)
-                Decision(
-                    handled = true,
-                    commands = listOf(
-                        Command.CancelPendingPunctuation,
-                        Command.CommitLiteralStar
-                    )
-                )
-            } else {
-                Decision(handled = true)
-            }
-        }
-        KeyEvent.ACTION_UP -> {
-            val wasLongPress = isDigitLongPressFlagSet(input.keyCode)
-            setDigitLongPressFlag(input.keyCode, false)
-            Decision(
-                handled = true,
-                commands = if (wasLongPress) {
-                    emptyList()
-                } else {
-                    listOf(Command.TogglePendingPunctuationSet)
-                }
-            )
-        }
-        else -> null
     }
 
     private fun handleChineseFocusNavigation(

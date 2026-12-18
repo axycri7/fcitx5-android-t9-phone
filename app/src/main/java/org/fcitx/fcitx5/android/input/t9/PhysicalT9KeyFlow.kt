@@ -105,6 +105,7 @@ class PhysicalT9KeyFlow {
 
     // Mode modules stay private to this flow so callers still test one command interface.
     private val session = PhysicalT9KeyFlowSession()
+    private val pendingPunctuationFlow = PhysicalT9PendingPunctuationKeyFlow(session)
     private val chineseFlow = PhysicalT9ChineseKeyFlow(session)
     private val englishFlow = PhysicalT9EnglishKeyFlow(session)
     private val numberFlow = PhysicalT9NumberKeyFlow(session)
@@ -118,6 +119,9 @@ class PhysicalT9KeyFlow {
     }
 
     fun handle(input: PhysicalT9KeyHandler.KeyInput, state: State): Decision? {
+        if (state.hasPendingPunctuation) {
+            return pendingPunctuationFlow.handle(input, state)
+        }
         return when (state.mode) {
             PhysicalT9KeyHandler.Mode.ENGLISH -> englishFlow.handle(input, state)
             PhysicalT9KeyHandler.Mode.NUMBER -> numberFlow.handle(input, state)

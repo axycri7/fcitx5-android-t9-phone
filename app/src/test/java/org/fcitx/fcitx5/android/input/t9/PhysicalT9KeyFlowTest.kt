@@ -1523,8 +1523,53 @@ class PhysicalT9KeyFlowTest {
             ok?.commands
         )
         assertEquals(
-            listOf(PhysicalT9KeyFlow.Command.SmartEnglishDelete(hasPendingPunctuation = true)),
+            listOf(PhysicalT9KeyFlow.Command.CancelPendingPunctuation),
             del?.commands
+        )
+    }
+
+    @Test
+    fun numberModePendingPunctuationHandlesDpadOkDeleteStarPoundAndDigits() {
+        val flow = PhysicalT9KeyFlow()
+        val numPunctState = state(
+            mode = PhysicalT9KeyHandler.Mode.NUMBER,
+            hasPendingPunctuation = true
+        )
+
+        val right = flow.handle(input(KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.ACTION_DOWN), numPunctState)
+        val ok = flow.handle(input(KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.ACTION_DOWN), numPunctState)
+        val back = flow.handle(input(KeyEvent.KEYCODE_BACK, KeyEvent.ACTION_DOWN), numPunctState)
+
+        flow.handle(input(KeyEvent.KEYCODE_STAR, KeyEvent.ACTION_DOWN), numPunctState)
+        val starUp = flow.handle(input(KeyEvent.KEYCODE_STAR, KeyEvent.ACTION_UP), numPunctState)
+
+        flow.handle(input(KeyEvent.KEYCODE_POUND, KeyEvent.ACTION_DOWN), numPunctState)
+        val poundShort = flow.handle(input(KeyEvent.KEYCODE_POUND, KeyEvent.ACTION_UP), numPunctState)
+
+        flow.handle(input(KeyEvent.KEYCODE_2, KeyEvent.ACTION_DOWN), numPunctState)
+        val digitUp = flow.handle(input(KeyEvent.KEYCODE_2, KeyEvent.ACTION_UP), numPunctState)
+
+        assertEquals(
+            listOf(PhysicalT9KeyFlow.Command.MoveBottomCandidate(delta = 1, fallbackSmartEnglishDelta = null)),
+            right?.commands
+        )
+        assertEquals(
+            listOf(
+                PhysicalT9KeyFlow.Command.CommitBottomCandidate(
+                    PhysicalT9KeyFlow.BottomCandidateFallback.PENDING_PUNCTUATION
+                )
+            ),
+            ok?.commands
+        )
+        assertEquals(listOf(PhysicalT9KeyFlow.Command.CancelPendingPunctuation), back?.commands)
+        assertEquals(listOf(PhysicalT9KeyFlow.Command.TogglePendingPunctuationSet), starUp?.commands)
+        assertEquals(listOf(PhysicalT9KeyFlow.Command.CommitPendingPunctuation), poundShort?.commands)
+        assertEquals(
+            listOf(
+                PhysicalT9KeyFlow.Command.CommitPendingPunctuation,
+                PhysicalT9KeyFlow.Command.CommitText("2")
+            ),
+            digitUp?.commands
         )
     }
 
