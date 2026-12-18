@@ -12,10 +12,12 @@ import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
+import android.view.ViewOutlineProvider
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.constraintlayout.widget.ConstraintLayout
 import org.fcitx.fcitx5.android.data.theme.Theme
+import org.fcitx.fcitx5.android.input.t9.T9UiTokens
 import splitties.dimensions.dp
 import splitties.views.dsl.constraintlayout.centerHorizontally
 import splitties.views.dsl.constraintlayout.centerVertically
@@ -35,8 +37,9 @@ class NumberOperatorPanel(
         setPadding(context.dp(6), context.dp(4), context.dp(6), context.dp(4))
         background = GradientDrawable().apply {
             shape = GradientDrawable.RECTANGLE
-            cornerRadius = context.dp(3).toFloat()
-            setColor(theme.accentKeyBackgroundColor)
+            cornerRadius = T9UiTokens.dp(context, T9UiTokens.CHIP_CORNER_RADIUS_DP)
+            setColor(theme.keyBackgroundColor)
+            setStroke(T9UiTokens.dp(context, 1).coerceAtLeast(1), T9UiTokens.borderColor(theme))
         }
         addView(
             TextView(context).apply {
@@ -44,7 +47,7 @@ class NumberOperatorPanel(
                 includeFontPadding = false
                 text = primary
                 setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11f)
-                setTextColor(theme.accentKeyTextColor)
+                setTextColor(theme.candidateCommentColor)
                 InputUiFont.applyTo(this, Typeface.NORMAL)
             },
             LinearLayout.LayoutParams(
@@ -57,8 +60,8 @@ class NumberOperatorPanel(
                 gravity = Gravity.CENTER
                 includeFontPadding = false
                 text = secondary
-                setTextSize(TypedValue.COMPLEX_UNIT_DIP, 19f)
-                setTextColor(theme.accentKeyTextColor)
+                setTextSize(TypedValue.COMPLEX_UNIT_DIP, 17f)
+                setTextColor(theme.keyTextColor)
                 InputUiFont.applyTo(this, Typeface.BOLD)
             },
             LinearLayout.LayoutParams(
@@ -78,7 +81,7 @@ class NumberOperatorPanel(
                     LinearLayout.LayoutParams.WRAP_CONTENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT
                 ).apply {
-                    if (index > 0) marginStart = context.dp(8)
+                    if (index > 0) marginStart = context.dp(6)
                 }
             )
         }
@@ -91,6 +94,11 @@ class NumberOperatorPanel(
         isFocusable = false
         orientation = LinearLayout.VERTICAL
         gravity = Gravity.CENTER
+        setPadding(context.dp(10), context.dp(10), context.dp(10), context.dp(10))
+        background = T9UiTokens.makeCardBackground(context, theme, docked = false)
+        clipToOutline = true
+        outlineProvider = ViewOutlineProvider.BACKGROUND
+        elevation = context.dp(8).toFloat()
         listOf(
             arrayOf("1" to "-", "2" to "+", "3" to "="),
             arrayOf("4" to "π", "5" to "/", "6" to "≈"),
@@ -103,7 +111,7 @@ class NumberOperatorPanel(
                     LinearLayout.LayoutParams.WRAP_CONTENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT
                 ).apply {
-                    if (index > 0) topMargin = context.dp(8)
+                    if (index > 0) topMargin = context.dp(6)
                 }
             )
         }
@@ -116,6 +124,11 @@ class NumberOperatorPanel(
         isFocusable = false
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER
+        setPadding(context.dp(10), context.dp(10), context.dp(10), context.dp(10))
+        background = T9UiTokens.makeCardBackground(context, theme, docked = false)
+        clipToOutline = true
+        outlineProvider = ViewOutlineProvider.BACKGROUND
+        elevation = context.dp(8).toFloat()
     }
 
     fun addTo(parent: ConstraintLayout) {

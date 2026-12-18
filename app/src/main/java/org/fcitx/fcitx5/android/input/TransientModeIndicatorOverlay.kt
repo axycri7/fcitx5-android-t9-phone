@@ -15,8 +15,10 @@ import android.view.Gravity
 import android.view.View.GONE
 import android.view.View.VISIBLE
 import android.view.ViewGroup
+import android.view.ViewOutlineProvider
 import android.widget.FrameLayout
 import org.fcitx.fcitx5.android.data.theme.Theme
+import org.fcitx.fcitx5.android.input.t9.T9UiTokens
 import splitties.dimensions.dp
 
 internal class TransientModeIndicatorOverlay(
@@ -31,17 +33,20 @@ internal class TransientModeIndicatorOverlay(
         isClickable = false
         isFocusable = false
         gravity = Gravity.CENTER
-        minimumWidth = context.dp(52)
-        minimumHeight = context.dp(26)
-        setPadding(context.dp(8), 0, context.dp(8), 0)
-        setTextSize(TypedValue.COMPLEX_UNIT_DIP, 20f)
+        minimumWidth = context.dp(60)
+        minimumHeight = context.dp(32)
+        setPadding(context.dp(16), context.dp(4), context.dp(16), context.dp(4))
+        setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15f)
         InputUiFont.applyTo(this, Typeface.BOLD)
-        setTextColor(theme.accentKeyTextColor)
+        setTextColor(theme.keyTextColor)
         background = GradientDrawable().apply {
             shape = GradientDrawable.RECTANGLE
-            cornerRadius = context.dp(3f)
-            setColor(theme.accentKeyBackgroundColor)
+            cornerRadius = T9UiTokens.dp(context, 18f)
+            setColor(theme.keyboardColor)
+            setStroke(T9UiTokens.dp(context, 1).coerceAtLeast(1), T9UiTokens.borderColor(theme))
         }
+        clipToOutline = true
+        outlineProvider = ViewOutlineProvider.BACKGROUND
         elevation = context.dp(8).toFloat()
     }
 
@@ -54,8 +59,10 @@ internal class TransientModeIndicatorOverlay(
             FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT,
-                Gravity.CENTER
-            )
+                Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
+            ).apply {
+                bottomMargin = parent.context.dp(64)
+            }
         )
     }
 
