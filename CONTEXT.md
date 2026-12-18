@@ -26,17 +26,17 @@ are:
 
 - Long `#` cycles top-level Chinese, English, and number modes.
 - Idle long `*` cycles enabled Chinese schemes; short `*` opens punctuation in
-  text modes.
-- Short `#` is Return while idle and commits the visible raw Chinese code while
-  composing.
+  all T9 modes (Chinese, English, and Number).
+- Short `#` is Return while idle in Chinese/Number, commits the visible raw
+  Chinese code while composing, and cycles `ABC / Abc / abc` in English mode.
 - `1` belongs to the active scheme: Pinyin separator, Stroke horizontal token,
   Zhuyin group, or English case cycle.
 - Long `1..9,0` selects visible shortcut candidates when a candidate owns that
   shortcut; otherwise it keeps the mode-specific literal/operator behavior.
 - OK/center confirms candidates. `0` is not a universal confirm key because
   Zhuyin uses it for `ㄧㄨㄩ`.
-- Number mode keeps literal arithmetic behavior and never opens text
-  punctuation.
+- Number mode keeps literal/operator long-press behavior (`*` long press opens
+  the operator reference card, short `*` opens symbols).
 
 Key rules live in the Physical T9 flow. The Android service must not duplicate
 them as fallback branches.
@@ -364,15 +364,15 @@ the transient handwriting tray and use the compact strip described below.
 
 ## Voice And Toolbar
 
-The idle KawaiiBar is always expanded. When `t9CompactStatusDock` is enabled
-(the default for physical T9 typing), `InputView` collapses the redundant
-virtual Space/Backspace/Return row (`T9Keyboard`) to a single-row status dock
-with an emoji/symbols shortcut while the active T9 mode/scheme/case indicator
-is published to the Android system status bar via `showStatusIcon` and
-`T9StatusIconMapper`. Switching into password keyboards, pickers, handwriting,
-clipboard, or status windows expands the panel to full height automatically.
-Voice, undo, redo, text editing, clipboard, and hide-keyboard actions remain
-independently configurable, and Quick Settings is fixed.
+When `t9CompactStatusDock` is enabled (the default for physical T9 typing),
+`InputView` hides the idle bottom bar (`keyboardView`) completely so physical T9
+input takes zero screen area until candidates, inline/clipboard suggestions,
+password keyboards, pickers, handwriting, or status windows are active; the
+active T9 mode/scheme/case indicator is published to the Android system status
+bar via `showStatusIcon` and `T9StatusIconMapper`. When classic mode is enabled
+or transient idle content arrives, the idle KawaiiBar expands and includes an
+emoji/symbols shortcut alongside configurable actions (voice, undo, redo, text
+editing, clipboard, hide-keyboard) and the fixed Quick Settings entry.
 
 Voice selection is an enabled IME target with an optional subtype. Explicit
 preferences support standalone voice IMEs without subtype metadata; automatic
