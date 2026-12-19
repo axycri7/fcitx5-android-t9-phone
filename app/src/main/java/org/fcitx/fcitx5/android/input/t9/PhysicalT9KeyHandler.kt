@@ -87,6 +87,7 @@ class PhysicalT9KeyHandler(
         fun commitChineseCandidateAndReturn()
         fun dismissChinesePrediction(): Boolean
         fun togglePendingPunctuationSet(): Boolean
+        fun cycleQuickPunctuation(fullWidth: Boolean): Boolean = false
         fun switchToNextMode()
         fun switchToVoiceInput()
         fun commitText(text: String)

@@ -39,6 +39,7 @@ class PhysicalT9KeyHostAdapter(
         val showChineseCandidates: () -> Unit,
         val showEnglishCandidates: () -> Unit,
         val toggleSet: () -> Boolean,
+        val cycleQuickPunctuation: (Boolean) -> Boolean = { false },
     )
 
     data class EnglishActions(
@@ -171,6 +172,9 @@ class PhysicalT9KeyHostAdapter(
 
     override fun togglePendingPunctuationSet(): Boolean =
         punctuation.toggleSet()
+
+    override fun cycleQuickPunctuation(fullWidth: Boolean): Boolean =
+        punctuation.cycleQuickPunctuation(fullWidth)
 
     override fun switchToNextMode() =
         platform.switchToNextMode()

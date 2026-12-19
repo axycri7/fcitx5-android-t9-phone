@@ -204,7 +204,7 @@ class PhysicalT9KeyHandlerTest {
     }
 
     @Test
-    fun smartEnglishOneKeyCyclesCaseWithoutCommittingPrediction() {
+    fun smartEnglishOneKeyResetsPredictionAndCyclesHalfWidthPunctuation() {
         val host = FakeHost(
             mode = PhysicalT9KeyHandler.Mode.ENGLISH,
             isSmartEnglishActive = true,
@@ -216,8 +216,9 @@ class PhysicalT9KeyHandlerTest {
         assertTrue(handler.handleKeyDown(keyInput(KeyEvent.KEYCODE_1, KeyEvent.ACTION_DOWN)).handled)
         assertTrue(handler.handleKeyUp(keyInput(KeyEvent.KEYCODE_1, KeyEvent.ACTION_UP)).handled)
 
-        assertEquals(0, host.resetSmartEnglishCount)
-        assertEquals(1, host.cycleEnglishCaseCount)
+        assertEquals(1, host.resetSmartEnglishCount)
+        assertEquals(0, host.cycleEnglishCaseCount)
+        assertEquals(listOf(false), host.quickPunctuationCalls)
         assertEquals(0, host.showEnglishPunctuationCount)
         assertEquals(emptyList<Boolean>(), host.commitSmartEnglishCandidateAppendSpace)
         assertEquals(emptyList<String>(), host.committedTexts)
@@ -544,14 +545,15 @@ class PhysicalT9KeyHandlerTest {
     }
 
     @Test
-    fun pinyinIdleOneShortPressCommitsSeparator() {
+    fun pinyinIdleOneShortPressCyclesFullWidthPunctuation() {
         val host = FakeHost(mode = PhysicalT9KeyHandler.Mode.CHINESE)
         val handler = PhysicalT9KeyHandler(host)
 
         handler.handleKeyDown(keyInput(KeyEvent.KEYCODE_1, KeyEvent.ACTION_DOWN))
         handler.handleKeyUp(keyInput(KeyEvent.KEYCODE_1, KeyEvent.ACTION_UP))
 
-        assertEquals(listOf("'"), host.committedTexts)
+        assertEquals(listOf(true), host.quickPunctuationCalls)
+        assertEquals(emptyList<String>(), host.committedTexts)
     }
 
     @Test
@@ -859,6 +861,7 @@ class PhysicalT9KeyHandlerTest {
         val forwardedChineseT9Keys = mutableListOf<Int>()
         var forwardChineseT9SeparatorCount = 0
         var togglePendingPunctuationSetCount = 0
+        val quickPunctuationCalls = mutableListOf<Boolean>()
         var discardChineseCompositionForModeSwitchCount = 0
         val bottomCandidateMoves = mutableListOf<Int>()
         override fun keyHeldPastLongPressDelay(input: PhysicalT9KeyHandler.KeyInput): Boolean =
@@ -889,6 +892,10 @@ class PhysicalT9KeyHandlerTest {
         }
         override fun showEnglishPunctuationCandidates() {
             showEnglishPunctuationCount += 1
+        }
+        override fun cycleQuickPunctuation(fullWidth: Boolean): Boolean {
+            quickPunctuationCalls += fullWidth
+            return true
         }
         override fun commitChineseCandidateAndShowPunctuation() {
             commitHighlightedBottomCandidateCount += 1

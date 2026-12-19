@@ -129,6 +129,8 @@ internal class PhysicalT9CommandExecutor(
             }
             PhysicalT9KeyFlow.Command.TogglePendingPunctuationSet ->
                 host.togglePendingPunctuationSet()
+            is PhysicalT9KeyFlow.Command.CycleQuickPunctuation ->
+                host.cycleQuickPunctuation(command.fullWidth)
             PhysicalT9KeyFlow.Command.CycleEnglishCase ->
                 host.cycleEnglishCase()
             PhysicalT9KeyFlow.Command.HandleReturnKey ->

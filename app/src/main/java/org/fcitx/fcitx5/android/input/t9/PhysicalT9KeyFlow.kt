@@ -90,6 +90,7 @@ class PhysicalT9KeyFlow {
         object CommitChineseCodePreview : Command()
         object CycleChineseSchemeOrCommitLiteralStar : Command()
         object TogglePendingPunctuationSet : Command()
+        data class CycleQuickPunctuation(val fullWidth: Boolean) : Command()
         object CycleEnglishCase : Command()
         object HandleReturnKey : Command()
         object SwitchToNextMode : Command()

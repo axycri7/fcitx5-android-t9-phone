@@ -231,7 +231,7 @@ internal class PhysicalT9ChineseKeyFlow(
         val shortPressCommand = when (state.chineseScheme) {
             ChineseT9Scheme.PINYIN -> when (digit) {
                 0 -> Command.CommitBottomCandidate(BottomCandidateFallback.NONE)
-                1 -> Command.CommitText("'")
+                1 -> Command.CycleQuickPunctuation(fullWidth = true)
                 in 2..9 -> Command.ForwardChineseT9KeyShortPress(input.keyCode)
                 else -> return null
             }
@@ -367,9 +367,9 @@ internal class PhysicalT9ChineseKeyFlow(
                 commands = when {
                     wasLongPress -> emptyList()
                     state.compositionKeyCount > 0 -> listOf(Command.ForwardChineseT9SeparatorShortPress)
-                    // Product decision: short 1 has one Pinyin meaning; outside composition the
-                    // same key emits the visible apostrophe rather than reverting to digit input.
-                    else -> listOf(Command.CommitText("'"))
+                    // Outside composition, short 1 cycles high-frequency full-width punctuation
+                    // so it does not duplicate the full punctuation/emoji picker on *.
+                    else -> listOf(Command.CycleQuickPunctuation(fullWidth = true))
                 }
             )
         }

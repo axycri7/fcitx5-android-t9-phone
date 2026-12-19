@@ -131,6 +131,7 @@ import org.fcitx.fcitx5.android.input.t9.T9CandidateShortcutCommitter
 import org.fcitx.fcitx5.android.input.t9.T9InputMode
 import org.fcitx.fcitx5.android.input.t9.T9ModeCoordinator
 import org.fcitx.fcitx5.android.input.t9.T9MultiTapCoordinator
+import org.fcitx.fcitx5.android.input.t9.T9MultiTapSession
 import org.fcitx.fcitx5.android.input.t9.T9PresentationState
 import org.fcitx.fcitx5.android.input.t9.T9PunctuationCoordinator
 import org.fcitx.fcitx5.android.input.t9.T9PunctuationSession
@@ -281,6 +282,11 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
                 } else {
                     t9PunctuationCoordinator.toggleSet()
                 }
+            },
+            cycleQuickPunctuation = { fullWidth ->
+                t9QuickPunctuationCoordinator.handleKey(
+                    if (fullWidth) QuickPunctuationFullWidthKey else QuickPunctuationHalfWidthKey
+                )
             },
         ),
         english = PhysicalT9KeyHostAdapter.EnglishActions(
@@ -2209,6 +2215,27 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
         consumeShiftOnce = { smartEnglishCoordinator.consumeShiftOnce() },
         recordLearningChar = { char -> smartEnglishCoordinator.recordLearningChar(char) }
     )
+    private val t9QuickPunctuationCoordinator = T9MultiTapCoordinator(
+        session = T9MultiTapSession(
+            keyMap = mapOf(
+                QuickPunctuationFullWidthKey to "，。？！、：；—（）",
+                QuickPunctuationHalfWidthKey to ".,?!'-:;()"
+            )
+        ),
+        commitText = { text ->
+            commitTextInternal(
+                text,
+                cursor = -1,
+                preserveChineseT9Composition = false,
+                replacedUntrackedComposingLength = text.length
+            )
+        },
+        setComposingText = { text -> currentInputConnection?.setComposingText(text, 1) },
+        finishComposingText = { currentInputConnection?.finishComposingText() },
+        applyCase = { it },
+        consumeShiftOnce = {},
+        recordLearningChar = {}
+    )
     private val smartEnglishCaseCoordinator = SmartEnglishCaseCoordinator(
         cycleCase = { smartEnglishCoordinator.cycleCase() },
         pendingMultiTapDisplay = { t9MultiTapCoordinator.pendingDisplayText() },
@@ -3535,6 +3562,20 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
 
     private fun routeT9KeyDown(input: PhysicalInputRouter.Input): PhysicalInputRouter.Result? {
         if (isHandwritingInputActive()) return null
+        if (t9QuickPunctuationCoordinator.hasPendingChar &&
+            input.event.action == KeyEvent.ACTION_DOWN &&
+            input.keyCode != KeyEvent.KEYCODE_1
+        ) {
+            if (PhysicalT9KeyPolicy.isDeleteKey(input.keyCode)) {
+                t9QuickPunctuationCoordinator.cancelPending()
+                return PhysicalInputRouter.Result(
+                    handled = true,
+                    consumeKeyUp = input.keyCode,
+                    tracePath = "T9/QUICK_PUNCT_CANCEL"
+                )
+            }
+            t9QuickPunctuationCoordinator.commitPending()
+        }
         val result = physicalT9KeyHandler.handleKeyDown(input.keyCode, input.event)
         val routed = PhysicalInputRouter.Result(result.handled, result.consumedKeyUp)
             .takeIf { it.handled || it.consumeKeyUp != null }
@@ -3802,6 +3843,7 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
         // from the previous binding is dropped here instead of reaching the new editor.
         chineseT9SelectionCommitSession.takeUnreleased()
         t9MultiTapCoordinator.reset()
+        t9QuickPunctuationCoordinator.reset()
         t9PunctuationCoordinator.cancel()
         resetComposingState()
         resetPhysicalSelectionState()
@@ -4246,6 +4288,7 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
      */
     private fun finishEditorScopedT9State() {
         t9MultiTapCoordinator.reset()
+        t9QuickPunctuationCoordinator.reset()
         t9PunctuationCoordinator.cancel()
     }
 
@@ -4334,6 +4377,8 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
         private const val SELECTION_REPLACEMENT_KEY_WINDOW_MS = 300L
         private const val SmartEnglishCandidateLimit = 80
         private const val MaxPendingSubtypeNotifications = 4
+        private const val QuickPunctuationFullWidthKey = 1001
+        private const val QuickPunctuationHalfWidthKey = 1002
         private const val SmartEnglishNoMatchText = "No match"
         private const val ChinesePredictionRimeOption = "prediction"
         private const val RIME_INPUT_METHOD = "rime"

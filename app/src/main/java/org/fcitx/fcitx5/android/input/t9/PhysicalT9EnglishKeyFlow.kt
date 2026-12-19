@@ -78,7 +78,19 @@ internal class PhysicalT9EnglishKeyFlow(
             setDigitLongPressFlag(input.keyCode, false)
             Decision(
                 handled = true,
-                commands = if (wasLongPress) emptyList() else listOf(Command.CycleEnglishCase)
+                commands = if (wasLongPress) {
+                    emptyList()
+                } else {
+                    buildList {
+                        when {
+                            state.isSmartEnglishActive && state.hasSmartEnglishCandidates ->
+                                add(finishSmartEnglishForBoundary(state))
+                            state.hasMultiTapPendingChar -> add(Command.CommitMultiTapChar)
+                        }
+                        // Case cycling lives on short #; short 1 cycles frequent half-width punctuation.
+                        add(Command.CycleQuickPunctuation(fullWidth = false))
+                    }
+                }
             )
         }
         else -> null

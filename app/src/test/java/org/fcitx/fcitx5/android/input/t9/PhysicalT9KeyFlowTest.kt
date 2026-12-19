@@ -13,19 +13,28 @@ import org.junit.Test
 class PhysicalT9KeyFlowTest {
 
     @Test
-    fun smartEnglishOneCyclesCaseWithoutCommittingCandidate() {
+    fun smartEnglishOneCommitsWordAndCyclesQuickPunctuation() {
         val flow = PhysicalT9KeyFlow()
 
         flow.handle(
             input(KeyEvent.KEYCODE_1, KeyEvent.ACTION_DOWN),
-            state(hasSmartEnglishCandidates = true)
+            state(hasSmartEnglishCandidates = true, hasSmartEnglishDigits = true)
         )
         val up = flow.handle(
             input(KeyEvent.KEYCODE_1, KeyEvent.ACTION_UP),
-            state(hasSmartEnglishCandidates = true)
+            state(hasSmartEnglishCandidates = true, hasSmartEnglishDigits = true)
         )
 
-        assertEquals(listOf(PhysicalT9KeyFlow.Command.CycleEnglishCase), up?.commands)
+        assertEquals(
+            listOf(
+                PhysicalT9KeyFlow.Command.CommitSmartEnglishCandidate(
+                    appendSpace = false,
+                    continuePrediction = false
+                ),
+                PhysicalT9KeyFlow.Command.CycleQuickPunctuation(fullWidth = false)
+            ),
+            up?.commands
+        )
     }
 
     @Test
@@ -973,7 +982,7 @@ class PhysicalT9KeyFlowTest {
     }
 
     @Test
-    fun pinyinIdleOneUsesSeparatorOnShortPressAndLiteralDigitOnLongPress() {
+    fun pinyinIdleOneCyclesFullWidthPunctuationOnShortPressAndLiteralDigitOnLongPress() {
         val shortFlow = PhysicalT9KeyFlow()
 
         val down = shortFlow.handle(
@@ -986,7 +995,10 @@ class PhysicalT9KeyFlowTest {
         )
 
         assertEquals(emptyList<PhysicalT9KeyFlow.Command>(), down?.commands)
-        assertEquals(listOf(PhysicalT9KeyFlow.Command.CommitText("'")), up?.commands)
+        assertEquals(
+            listOf(PhysicalT9KeyFlow.Command.CycleQuickPunctuation(fullWidth = true)),
+            up?.commands
+        )
 
         val longFlow = PhysicalT9KeyFlow()
         longFlow.handle(
@@ -1600,7 +1612,10 @@ class PhysicalT9KeyFlowTest {
             state(isSmartEnglishActive = false)
         )
 
-        assertEquals(listOf(PhysicalT9KeyFlow.Command.CycleEnglishCase), oneUp?.commands)
+        assertEquals(
+            listOf(PhysicalT9KeyFlow.Command.CycleQuickPunctuation(fullWidth = false)),
+            oneUp?.commands
+        )
         assertEquals(listOf(PhysicalT9KeyFlow.Command.ShowEnglishPunctuationCandidates), shortUp?.commands)
         assertEquals(
             listOf(
